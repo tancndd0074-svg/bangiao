@@ -204,6 +204,14 @@ input[data-k$=".fluid.bal"]::placeholder{color:var(--pri);opacity:.8;font-weight
 .abx{display:grid;gap:8px}
 .abr{display:grid;grid-template-columns:1fr 190px;gap:8px}
 .vps{display:grid;gap:8px}
+.medg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+.medg .ck{font-weight:650}
+.medg .hint{margin:0}
+.infs{display:grid;gap:6px}
+.infh,.infr{display:grid;grid-template-columns:minmax(0,1fr) 96px 52px 34px;gap:6px;align-items:center}
+.infh span{font-size:12px;color:var(--muted)}
+.infr .u{font-size:12px;color:var(--muted)}
+@media (max-width:640px){.infh{display:none}.infr{grid-template-columns:minmax(0,1fr) 52px 34px;padding-bottom:6px;border-bottom:1px dashed var(--line)}.infr>:first-child{grid-column:1/-1}}
 .vpr{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card2)}
 .vpr.on{border-color:var(--pri2)}
 .vph{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -2205,6 +2213,8 @@ function pcBS(p, i, h){
       <div class="sub">Nhiễm khuẩn</div>
       <div class="abx">${ABX.map(([k,ks],j) => `<div class="abr">${fld('Kháng sinh ' + (j+1), P+'a.'+k, a[k], {ph:'Tên – liều – đường dùng'})}${fld('Bắt đầu ngày', P+'a.'+ks, a[ks], {type:'date', calc:calc('abx', P+'a.'+ks)})}</div>`).join('')}</div>
       <div class="grid" style="margin-top:10px">${fld('Cấy', P+'a.culture', a.culture)}${fld('CLS đang chờ', P+'a.pending', a.pending, {ph:'Kết quả chưa có, cần xem lại'})}</div>
+      <div class="sub">Thuốc truyền cần theo dõi sát khác</div>
+      ${infBlock(p, P, i)}
       <div class="sub">Khác</div>
       <div class="grid">${fld('Thủ thuật / ống / dẫn lưu', P+'a.proc', a.proc, {w:'wf'})}</div>`);
   }
@@ -2252,13 +2262,13 @@ function pcDD(p, i, h){
       ${(D => D.map((t, j) => { const Q = P+'drains.'+j+'.';
         return `<div class="tube dr"><b>${drainLabel(D, j)}${D.length > 1 && !LOCK ? ` <button type="button" class="btn sm ghost" data-act="rmDrain" data-i="${i}" data-j="${j}" title="Bỏ ống dẫn lưu này" aria-label="Bỏ ${drainLabel(D, j)}">✕</button>` : ''}</b>${fld('Vị trí', Q+'site', t.site, {ph:'Loại, vị trí'})}${fld('Ngày đặt', Q+'date', t.date, {type:'date', calc:calc('dwell', Q+'date')})}${fld('Giờ đặt', Q+'time', t.time, {type:'time'})}${fld('Dịch ra trong kíp (ml)', Q+'out', t.out, {num:1})}${fld('Tình trạng', Q+'status', t.status, {w:'tst', ph:'Màu, tính chất dịch'})}</div>`; }).join(''))(ensureDrains(p))}</div>
     ${LOCK ? '' : `<button type="button" class="btn sm" data-act="addDrain" data-i="${i}" style="margin-top:8px">+ Thêm ống dẫn lưu</button>`}
-    <div class="sub">Thuốc vận mạch · chọn được nhiều thuốc</div>
-    ${vpBlock(p, P)}
-    <div class="sub">Thuốc nguy cơ cao khác</div>
-    <div class="grid">
+    <div class="medg">${chk('Thuốc vận mạch', P+'meds.vpOn', vpShown(m))}${vpShown(m) ? '<span class="hint">chọn được nhiều thuốc</span>' : ''}</div>
+    ${vpShown(m) ? vpBlock(p, P) : ''}
+    <div class="medg">${chk('Thuốc nguy cơ cao khác', P+'meds.hrOn', hrShown(m))}</div>
+    ${hrShown(m) ? `<div class="grid">
       ${medF('Insulin', P+'meds.insulin', m.insulin)}${sedBlock(p, P, i)}
       ${fld('Phản ứng bất thường đối với thuốc nguy cơ cao khác', P+'meds.reaction', m.reaction, {w:'wf'})}
-    </div>
+    </div>` : ''}
     <div class="sub">Dinh dưỡng</div>
     <div class="grid g4">${fld('Đường', P+'nutr.route', nu.route, {ph:'Sonde, TM, miệng…'})}${fld('Lượng ăn TB (ml)', P+'nutr.amount', nu.amount, {num:1})}${fld('Tồn dư (ml)', P+'nutr.residual', nu.residual, {num:1})}</div>
     <div class="sub">Cân bằng dịch trong kíp</div>
@@ -2274,6 +2284,9 @@ function pcDD(p, i, h){
     <div class="grid" style="margin-top:8px">${fld('Người nhà có thắc mắc / nhu cầu', P+'r.familyNeeds', r.familyNeeds, {w:'wf'})}</div>`);
   return pcWrap(p, i, h, body);
 }
+/* thu gọn: nhóm "Thuốc vận mạch" / "Thuốc nguy cơ cao khác" chỉ mở ra khi tích chọn (phiếu cũ đã có thuốc thì tự mở) */
+const vpShown = m => !!(m && (m.vpOn || VP.some(([k]) => m.vp && m.vp[k] && m.vp[k].on)));
+const hrShown = m => !!(m && (m.hrOn || (m.insulin && m.insulin.on) || (m.sed && m.sed.on) || filled(m.reaction)));
 function vpBlock(p, P){
   const vp = (p.meds && p.meds.vp) || {};
   return `<div class="vps">${VP.map(([k,l]) => { const d = vp[k] || {}, Q = P+'meds.vp.'+k+'.', u = k === 'avp' ? 'UI' : 'mg';
@@ -2298,6 +2311,15 @@ function sedBlock(p, P, i){
     ${L.map((x, j) => `<div class="sedr">${inp(P+'meds.sedL.'+j+'.name', x.name, {ph:'Tên thuốc (vd: Midazolam)'})}${inp(P+'meds.sedL.'+j+'.rate', x.rate, {num:1, ph:'0'})}<span class="u">ml/h</span>${L.length > 1 && !LOCK ? `<button type="button" class="btn sm ghost" data-act="rmSed" data-i="${i}" data-j="${j}" title="Bỏ thuốc này" aria-label="Bỏ thuốc an thần ${j + 1}">✕</button>` : '<span></span>'}</div>`).join('')}
     ${L.length < 3 && !LOCK ? `<button type="button" class="btn sm" data-act="addSed" data-i="${i}" style="align-self:flex-start">+ Thêm thuốc an thần</button>` : ''}</div>`;
 }
+/* phiếu BS: thuốc truyền cần theo dõi sát khác — mỗi thuốc: tên + hàm lượng, liều (ml/giờ). Dòng đầu có mã cố định 'f0' */
+function ensureInf(p){ const a = p.a || (p.a = {}); if(!Array.isArray(a.infL) || !a.infL.length) a.infL = [{ id:'f0', name:'', rate:'' }]; return a.infL; }
+function infBlock(p, P, i){
+  const L = ensureInf(p);
+  return `<div class="infs"><div class="infh"><span>Tên thuốc + hàm lượng</span><span>Liều</span><span></span><span></span></div>
+    ${L.map((x, j) => `<div class="infr">${inp(P+'a.infL.'+j+'.name', x.name, {ph:'VD: Nicardipin 10 mg/50 ml'})}${inp(P+'a.infL.'+j+'.rate', x.rate, {num:1, ph:'0'})}<span class="u">ml/giờ</span>${L.length > 1 && !LOCK ? `<button type="button" class="btn sm ghost" data-act="rmInf" data-i="${i}" data-j="${j}" title="Bỏ thuốc này" aria-label="Bỏ thuốc truyền ${j + 1}">✕</button>` : '<span></span>'}</div>`).join('')}
+    ${!LOCK && L.length < 10 ? `<button type="button" class="btn sm" data-act="addInf" data-i="${i}" style="justify-self:start">+ Thêm thuốc truyền</button>` : ''}</div>`;
+}
+const infText = a => ((a && a.infL) || []).filter(x => filled(x.name) || filled(x.rate)).map(x => (x.name || 'thuốc chưa ghi tên') + (filled(x.rate) ? ' – ' + x.rate + ' ml/giờ' : ''));
 const sedText = m => (m.sedL || []).filter(x => filled(x.name) || filled(x.rate)).map(x => (x.name || 'an thần') + (filled(x.rate) ? ' ' + x.rate + ' ml/h' : '')).join('; ');
 function medF(label, path, v){ v = v || {}; return `<div class="f"><span>${chk(label, path+'.on', v.on)}</span>${inp(path+'.rate', v.rate, {num:1, ph:'ml/h'})}</div>`; }
 
@@ -2678,6 +2700,18 @@ document.addEventListener('change', e => {
   const im = k.match(/^patients\.(\d+)\.(bed|mrn|name)$/);
   if(im){ if(im[2] === 'bed'){ const v = padBed(el.value); if(v !== el.value){ el.value = v; setP(cur, k, v); pushShared(cur, +im[1], 'bed', v); touched(); } } resync(); return; }
   if(k === 'date'){ resync(); return; }
+  /* bỏ chọn cả nhóm thuốc thì bỏ luôn các thuốc con (giữ số đã ghi để lỡ tay thì tích lại là còn) */
+  const mg = k.match(/^(patients\.\d+\.meds)\.(vpOn|hrOn)$/);
+  if(mg && el.type === 'checkbox'){
+    const base = mg[1], m = getP(cur, base) || {};
+    const off = () => { setP(cur, k, false);
+      if(mg[2] === 'vpOn') VP.forEach(([v]) => { if(m.vp && m.vp[v]) m.vp[v].on = false; });
+      else { if(m.insulin) m.insulin.on = false; if(m.sed) m.sed.on = false; } touched(); rerender(); };
+    if(el.checked){ setP(cur, k, true); touched(); rerender(); return; }
+    if(mg[2] === 'hrOn' && filled(m.reaction)){ el.checked = true;
+      ask('Bỏ chọn “Thuốc nguy cơ cao khác” sẽ xóa nội dung phản ứng bất thường đã ghi. Tiếp tục?', 'Bỏ chọn').then(ok => { if(ok){ m.reaction = ''; off(); } }); return; }
+    off(); return;
+  }
   if(el.type === 'checkbox'){ setP(cur, k, el.checked); touched(); if(el.dataset.rr) rerender(); }
   else if(el.tagName === 'SELECT'){ setP(cur, k, el.value); touched(); rerender(); }
 });
@@ -2808,6 +2842,11 @@ document.addEventListener('click', e => {
       touched(); rerender(); toast(`Đã lấy ${cur.patients.length} BN từ phiếu ${partName(other)} ${fmtD(src.date)}`); },
     tool(){ mapTool[b.dataset.pid] = b.dataset.v; rerender(); },
     delMark(){ cur.patients[+b.dataset.i].marks.splice(+b.dataset.j, 1); touched(); rerender(); },
+    addInf(){ const L = ensureInf(cur.patients[+b.dataset.i]); if(L.length < 10){ L.push({ id:uid(), name:'', rate:'' }); touched(); rerender();
+      setTimeout(() => { const x = document.querySelector(`[data-k="patients.${b.dataset.i}.a.infL.${L.length - 1}.name"]`); if(x) x.focus(); }, 30); } },
+    async rmInf(){ const p = cur.patients[+b.dataset.i], L = ensureInf(p), j = +b.dataset.j, t = L[j] || {};
+      if((filled(t.name) || filled(t.rate)) && !await ask(`Bỏ ${t.name ? '“' + t.name + '”' : 'thuốc này'} khỏi danh sách thuốc truyền?`, 'Bỏ thuốc')) return;
+      L.splice(j, 1); touched(); rerender(); },
     addSed(){ const L = ensureSed(cur.patients[+b.dataset.i]); if(L.length < 3){ L.push({ id:uid(), name:'', rate:'' }); touched(); rerender(); } },
     rmSed(){ const L = ensureSed(cur.patients[+b.dataset.i]); L.splice(+b.dataset.j, 1); touched(); rerender(); },
     hstc(){ hstcOpen(cur, cur.patients[+b.dataset.i]); },
@@ -2974,6 +3013,7 @@ function ppBS(p, h){
       <span class="k">Huyết động:</span> ${a.hemo==='vaso' ? 'Vận mạch: ' + pv(a.vaso) : a.hemo==='stable' ? 'Ổn định' : '……'}<br>
       <span class="k">Thần kinh:</span> GCS ${pv(a.gcs)} · an thần ${pv(a.sed)} · RASS mục tiêu ${pv(a.rass)}<br>
       <span class="k">Nhiễm khuẩn:</span> KS ${abxT.length ? abxT.join('; ') : '<span class="em">……</span>'} · cấy ${pv(a.culture)} · CLS đang chờ ${pv(a.pending)}<br>
+      <span class="k">Thuốc truyền cần theo dõi sát khác:</span> ${infText(a).length ? infText(a).map(esc).join('; ') : 'không'}<br>
       <span class="k">Thủ thuật/ống/dẫn lưu:</span> ${pv(a.proc)}</div></div>`;
   }
   const td = TODO.map(([k,l]) => { const t = (r.todo||{})[k]; return t && (t.on || t.text) ? `☒ ${l}${t.text ? ': ' + esc(t.text) : ''}` : ''; }).filter(Boolean);
@@ -2994,8 +3034,8 @@ function ppDD(p, h){
   o += `<div class="pr"><div class="lt A">A</div><div class="tx"><div class="mini">${mapSVG(p,'front',0,1)}${mapSVG(p,'back',0,1)}
       <div style="flex:1"><table class="pt"><tr><th>Ống / đường truyền</th><th>Vị trí</th><th>Ngày đặt</th><th>Tình trạng</th></tr>${tubes}</table>${marks ? '<div style="margin-top:2px">' + marks + '</div>' : ''}</div></div>
       <span class="k">Vận mạch:</span> ${vpLine(p).map(esc).join(' · ') || 'không'}<br>
-      <span class="k">Thuốc nguy cơ cao khác:</span> ${med('Insulin', m.insulin)} · ${box(m.sed && m.sed.on, 'An thần')}${sedText(m) ? ': ' + esc(sedText(m)) : ''}<br>
-      <span class="k">Phản ứng bất thường đối với thuốc nguy cơ cao khác:</span> ${pv(m.reaction)}<br>
+      <span class="k">Thuốc nguy cơ cao khác:</span> ${hrShown(m) ? `${med('Insulin', m.insulin)} · ${box(m.sed && m.sed.on, 'An thần')}${sedText(m) ? ': ' + esc(sedText(m)) : ''}<br>
+      <span class="k">Phản ứng bất thường đối với thuốc nguy cơ cao khác:</span> ${pv(m.reaction)}` : 'không'}<br>
       <span class="k">Dinh dưỡng:</span> ${pv(nu.route)} · lượng TB ${pv(nu.amount)} ml · tồn dư ${pv(nu.residual)} ml<br>
       <span class="k">Cân bằng dịch:</span> nhập ${pv(fl.in)} ml · xuất ${pv(fl.out)} ml${dS ? ' (gồm ' + (Math.round(dS * 10) / 10) + ' ml dẫn lưu)' : ''} · bilan ${pv(balOf(fl))} ml<br>
       <span class="k">XN cần lấy / theo dõi:</span> ${pv(xn.labs)}</div></div>`;
