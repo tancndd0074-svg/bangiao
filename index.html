@@ -1887,7 +1887,7 @@ function loadRange(){ const a = [SU.r1, SU.r2].filter(Boolean).sort()[0]; if(a) 
 let _pcss = null;
 function printCSS(){
   if(_pcss != null) return _pcss;
-  const t = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n'), i = t.indexOf('@media print{');
+  const t = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n'), i = t.lastIndexOf('@media print{\n');   /* khối định dạng bản in, không nhầm với các dòng @media print ngắn khác */
   if(i < 0) return (_pcss = '');
   let d = 0, j = i + 13;
   for(; j < t.length; j++){ const c = t[j]; if(c === '{') d++; else if(c === '}'){ if(!d) break; d--; } }
