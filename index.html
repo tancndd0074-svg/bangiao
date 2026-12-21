@@ -516,6 +516,10 @@ button.sx-h{cursor:pointer}button.sx-h:hover{background:var(--pri-soft)}button.s
 .vg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px 8px}.vg input{font-weight:650;font-size:15px}
 .ev{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;margin-bottom:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:700px){.vg{grid-template-columns:repeat(12,minmax(0,1fr))}.vg .f{grid-column:span 3}.vg .f.fl{grid-column:span 4}.vg input{padding:5px 6px}.two,.ev{grid-template-columns:minmax(0,1fr)}}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 8px}.g3 input{font-weight:650;font-size:15px}
+.sx-tag.due{background:var(--yel);color:var(--yel-ink)}
+.sx-src{font-style:normal;color:var(--pri);font-weight:650}
+.sx-ro{border:1px dashed var(--line);border-radius:8px;background:var(--soft);padding:6px 9px;min-height:32px;font-size:13.5px}
 </style>
 <script>
 /* ================= CẤU HÌNH MÁY CHỦ (Firebase) =================
@@ -2181,10 +2185,11 @@ function prevBox(p){
 /* mục nào đang mở, theo từng BN; chỉ nhớ trên màn hình, không lưu vào phiếu */
 const SX = {};
 /* BN mới chưa có tên: mở mục 1 và giữ mở khi đang ghi dở */
-const sxOpen = (p, n) => { const o = SX[p.id] || (SX[p.id] = {}); if(n === 1 && !(1 in o) && !filled(p.name)) o[1] = true; return n in o ? o[n] : n === 3; };
+const sxOpen = (p, n) => { const o = SX[p.id] || (SX[p.id] = {}); if(n === 1 && !(1 in o) && !filled(p.name)) o[1] = true; return n in o ? o[n] : n === 3 && cur && cur.part === 'bs'; };
 const cutT = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).trim() + '…' : t; };
 /* dòng tóm tắt khi mục thu gọn; rỗng = chưa ghi gì */
 function sxSum(p, n, h){
+  if(h.part === 'dd') return sxSumDD(p, n, h);
   const a = p.a || {}, b = p.b || {}, r = p.r || {}, J = L => L.filter(Boolean).join(' · ');
   if(n === 1) return J([p.mrn && 'BA ' + p.mrn, p.age && p.age + ' tuổi', p.weight && p.weight + ' kg', p.dx, b.history && 'Nền: ' + b.history]);
   if(n === 3) return J([p.course && 'Khám: ' + cutT(p.course, 70), p.labsum && 'CLS: ' + cutT(p.labsum, 70), a.pending && 'Đang chờ: ' + cutT(a.pending, 40)]);
@@ -2237,62 +2242,76 @@ function pcBS(p, i, h){
   return pcWrap(p, i, h, body);
 }
 
-/* ---------- ĐD patient card ---------- */
+/* ---------- ĐD patient card: 6 mục ---------- */
+/* CVC chỉ đánh dấu trên sơ đồ cơ thể. Dòng CVC của mẫu cũ chỉ còn hiện khi phiếu đã ghi sẵn, để chuyển lên sơ đồ rồi bỏ */
+const cvcOld = p => { const t = (p.tubes || {}).cvc || {}; return [t.site, t.date, t.time, t.status].some(filled); };
+const tubesOf = p => TUBES.filter(([k]) => k !== 'cvc' || cvcOld(p));
+const TB_S = { cvc:'CVC', ett:'NKQ/MKQ', ngt:'Sonde nuôi ăn', foley:'Sonde tiểu' };
+/* ống, đường truyền đang có: [tên, ngày lưu thứ mấy, đã đến hạn đánh giá lại] */
+function lineList(p, h){
+  const L = [], add = (t, key, nm) => { if(!t || ![t.site, t.date, t.status, t.kind].some(filled)) return; const d = dwellDays(t.date, t.time, h.date), lim = dueOf(key, t); L.push([nm, d, !!(d && lim && d >= lim)]); };
+  TUBES.forEach(([k]) => add((p.tubes || {})[k], k, TB_S[k]));
+  (p.marks || []).filter(m => m.type === 'line').forEach(m => add(m, 'line', m.kind === 'Ngoại vi' ? 'Kim luồn' : m.kind || 'Đường truyền'));
+  const D = (p.drains || []).filter(t => [t.site, t.date, t.status, t.out].some(filled));
+  D.forEach((t, j) => L.push([D.length > 1 ? 'Dẫn lưu ' + (j + 1) : 'Dẫn lưu', dwellDays(t.date, t.time, h.date), false]));
+  return L;
+}
+function sxSumDD(p, n, h){
+  const b = p.b || {}, m = p.meds || {}, nu = p.nutr || {}, r = p.r || {}, bc = p.bedc || {}, J = L => L.filter(Boolean).join(' · ');
+  if(n === 1) return J([p.mrn && 'BA ' + p.mrn, p.age && p.age + ' tuổi', p.dx]);
+  if(n === 3){ const nh = hstcList(p).length; return J([b.gcs && 'GCS ' + b.gcs, b.rass && 'RASS ' + b.rass, b.pain && 'VAS/CPOT ' + b.pain, b.cam && 'CAM-ICU ' + (b.cam === 'pos' ? '(+)' : '(−)'), b.braden && 'Braden ' + b.braden, b.morse && 'Morse ' + b.morse, b.restraint && 'Cố định', b.iso && 'Cách ly' + (b.isoText ? ' ' + b.isoText : ''), nh && nh + ' thang điểm khác']); }
+  if(n === 4){ const u = (p.marks || []).filter(x => x.type === 'ulcer').length; return J([u && u + ' vị trí loét', ...lineList(p, h).sort((x, y) => y[2] - x[2]).map(([t, d, due]) => t + (d ? ' ngày ' + d : '') + (due ? ' ⚠' : ''))]); }
+  if(n === 5) return J([...vpLine(p), m.insulin && m.insulin.on && 'Insulin' + (m.insulin.rate ? ' ' + m.insulin.rate + ' ml/h' : ''), m.sed && m.sed.on && (sedText(m) || 'An thần'), nu.route && 'Ăn qua ' + nu.route, nu.residual && 'Tồn dư ' + nu.residual + ' ml', (p.bundle || {}).labs && 'XN: ' + cutT(p.bundle.labs, 40)]);
+  const c = BEDCHK.filter(([k]) => bc[k]).length;
+  return J([r.todo && cutT(r.todo, 80), c && 'Tại giường ' + c + '/' + BEDCHK.length, bc.turn && 'Xoay trở ' + bc.turn, r.family && 'Đã tiếp xúc người nhà']);
+}
 function pcDD(p, i, h){
-  const P = `patients.${i}.`, s = p.s||{}, b = p.b||{}, f = p.focus||{}, m = p.meds||{}, nu = p.nutr||{}, xn = p.bundle||{}, bc = p.bedc||{}, r = p.r||{};
-  const lvl = p.level === 'red' || p.level === 'amber';
+  const P = `patients.${i}.`, s = p.s||{}, b = p.b||{}, m = p.meds||{}, nu = p.nutr||{}, xn = p.bundle||{}, bc = p.bedc||{}, r = p.r||{};
+  const tw = pairOf(h), q = tw ? mateOf(p, tw) : null, dxBS = q && filled(q.dx), due = lineList(p, h).filter(x => x[2]).length;
   let body = prevBox(p) + srcRow(p, P, h) + `
-  <div class="grid g4" style="margin-top:12px">
-    ${fld('Giường', P+'bed', p.bed)}
-    ${fld('Mã bệnh án', P+'mrn', p.mrn)}
-    ${fld('Họ tên', P+'name', p.name, {w:'w2'})}
-    ${fld('Tuổi', P+'age', p.age, {num:1})}
-    ${fld('Ngày vào HSTC', P+'admit', p.admit, {type:'date', w:'w2', calc:calc('day', P+'admit')})}
-    ${fld('Chẩn đoán', P+'dx', p.dx, {w:'wf'})}
-  </div>
-  <div class="row" style="margin-top:10px"><span class="lab">Mức độ</span>${seg(P+'level', p.level, [['red','Nặng lên','lv-red'],['amber','Theo dõi sát','lv-amber'],['green','Ổn định','lv-green']])}</div>
-`;
-  body += sbar('S', 'TÌNH HUỐNG', `<div class="grid">
-    ${fld('DHST bất thường / điểm cảnh báo sớm', P+'s.vitals', s.vitals, {w:'wf'})}
-    ${fld('Biến cố trong kíp và cách xử trí', P+'s.event', s.event, {area:1, w:'wf'})}</div>`);
-  body += sbar('B', 'BỐI CẢNH', `
+  <div class="sx-top">${seg(P+'level', p.level, [['red','Nặng lên','lv-red'],['amber','Theo dõi sát','lv-amber'],['green','Ổn định','lv-green']])}</div>`;
+  body += sx(p, i, h, 1, 'Hành chính', () => `<div class="grid g4">
+      ${fld('Giường', P+'bed', p.bed)}${fld('Mã bệnh án', P+'mrn', p.mrn)}${fld('Họ tên', P+'name', p.name, {w:'w2'})}
+      ${fld('Tuổi', P+'age', p.age, {num:1})}${fld('Ngày vào HSTC', P+'admit', p.admit, {type:'date', w:'w2', calc:calc('day', P+'admit')})}
+      ${dxBS ? `<div class="f wf"><span>Chẩn đoán <i class="sx-src">lấy từ phiếu bác sĩ</i></span><div class="sx-ro">${esc(q.dx)}</div></div>` : fld('Chẩn đoán', P+'dx', p.dx, {w:'wf', ph:'Phiếu bác sĩ chưa ghi chẩn đoán'})}</div>`);
+  /* mục 2 luôn hiện, đồng bộ hai chiều với phiếu bác sĩ */
+  body += `<section class="sx on fix"><div class="sx-h"><span class="sx-n">2</span><span class="sx-t"><b>Bilan xuất nhập</b></span></div><div class="sx-b">${fluidBlock(p, P, i).replace('class="grid g4"', 'class="g3"')}</div></section>`;
+  body += sx(p, i, h, 3, 'Tri giác, nguy cơ, các thang điểm khác', () => `
     <div class="sub">Tri giác</div>
     <div class="grid g4">${fld('GCS', P+'b.gcs', b.gcs, {num:1})}${fld('RASS', P+'b.rass', b.rass)}${fld('VAS / CPOT', P+'b.pain', b.pain)}<div class="f"><span>CAM-ICU</span>${seg(P+'b.cam', b.cam, [['pos','(+)'],['neg','(−)']])}</div></div>
     <div class="sub">Nguy cơ</div>
     <div class="grid g4">${fld('Braden', P+'b.braden', b.braden, {num:1, calc:calc('braden', P+'b.braden')})}${fld('Morse', P+'b.morse', b.morse, {num:1, calc:calc('morse', P+'b.morse')})}</div>
-    <div class="row">${chk('Cố định BN', P+'b.restraint', b.restraint)}${chk('Cách ly', P+'b.iso', b.iso, {rr:1})}${b.iso ? `<div style="flex:1;min-width:160px">${inp(P+'b.isoText', b.isoText, {ph:'Loại cách ly / tác nhân'})}</div>` : ''}</div>
-    <div class="sub">Các thang điểm khác đã chấm trong công cụ HSTC</div>
-    ${hstcBox(p, i, 'dd')}`);
-  body += sbar('A', 'ĐÁNH GIÁ', `
-    <div class="sub">Sơ đồ cơ thể · chọn ký hiệu rồi chạm lên hình</div>
-    ${bodyMap(p, i)}
+    <div class="row" style="margin-top:8px">${chk('Cố định BN', P+'b.restraint', b.restraint)}${chk('Cách ly', P+'b.iso', b.iso, {rr:1})}${b.iso ? `<div style="flex:1;min-width:160px">${inp(P+'b.isoText', b.isoText, {ph:'Loại cách ly / tác nhân'})}</div>` : ''}</div>
+    <div class="sub">Các thang điểm khác đã chấm trong công cụ HSTC</div>${hstcBox(p, i, 'dd')}`);
+  body += sx(p, i, h, 4, 'Dẫn lưu, đường truyền', () => `
+    <div class="sub">Sơ đồ cơ thể · chọn ký hiệu rồi chạm lên hình</div>${bodyMap(p, i)}
     <div class="sub">Ống / đường truyền</div>
     <p class="hint" style="margin:0 0 6px">Số ngày lưu tính theo kíp 7:00 → 7:00: đặt trước 7:00 sáng tính vào kíp hôm trước. Không rõ giờ thì để trống ô giờ.</p>
-    <div class="tubes">${TUBES.map(([k,l]) => { const t = (p.tubes||{})[k] || {}; const Q = P+'tubes.'+k+'.';
-      return `<div class="tube"><b>${l}</b>${fld('Vị trí', Q+'site', t.site)}${fld('Ngày đặt', Q+'date', t.date, {type:'date', calc:calc('dwell', Q+'date')})}${fld('Giờ đặt', Q+'time', t.time, {type:'time'})}${fld('Tình trạng', Q+'status', t.status, {w:'tst'})}</div>`; }).join('')}
+    <div class="tubes">${tubesOf(p).map(([k,l]) => { const t = (p.tubes||{})[k] || {}; const Q = P+'tubes.'+k+'.';
+      return `${k === 'cvc' && !LOCK ? `<div class="sx-note">Dòng CVC ghi theo mẫu cũ. Đánh dấu CVC lên sơ đồ ở trên rồi <button type="button" class="btn sm" data-act="rmCvc" data-i="${i}">Bỏ dòng này</button></div>` : ''}<div class="tube"><b>${l}</b>${fld('Vị trí', Q+'site', t.site)}${fld('Ngày đặt', Q+'date', t.date, {type:'date', calc:calc('dwell', Q+'date')})}${fld('Giờ đặt', Q+'time', t.time, {type:'time'})}${fld('Tình trạng', Q+'status', t.status, {w:'tst'})}</div>`; }).join('')}
       ${(D => D.map((t, j) => { const Q = P+'drains.'+j+'.';
         return `<div class="tube dr"><b>${drainLabel(D, j)}${D.length > 1 && !LOCK ? ` <button type="button" class="btn sm ghost" data-act="rmDrain" data-i="${i}" data-j="${j}" title="Bỏ ống dẫn lưu này" aria-label="Bỏ ${drainLabel(D, j)}">✕</button>` : ''}</b>${fld('Vị trí', Q+'site', t.site, {ph:'Loại, vị trí'})}${fld('Ngày đặt', Q+'date', t.date, {type:'date', calc:calc('dwell', Q+'date')})}${fld('Giờ đặt', Q+'time', t.time, {type:'time'})}${fld('Dịch ra trong kíp (ml)', Q+'out', t.out, {num:1})}${fld('Tình trạng', Q+'status', t.status, {w:'tst', ph:'Màu, tính chất dịch'})}</div>`; }).join(''))(ensureDrains(p))}</div>
-    ${LOCK ? '' : `<button type="button" class="btn sm" data-act="addDrain" data-i="${i}" style="margin-top:8px">+ Thêm ống dẫn lưu</button>`}
-    <div class="medg">${chk('Thuốc vận mạch', P+'meds.vpOn', vpShown(m))}${vpShown(m) ? '<span class="hint">chọn được nhiều thuốc</span>' : ''}</div>
+    ${LOCK ? '' : `<button type="button" class="btn sm" data-act="addDrain" data-i="${i}" style="margin-top:8px">+ Thêm ống dẫn lưu</button>`}`, due ? `<span class="sx-tag due">⚠ ${due} đến hạn đánh giá</span>` : '');
+  body += sx(p, i, h, 5, 'Thuốc, dinh dưỡng, xét nghiệm theo dõi', () => `
+    <div class="medg" style="margin-top:0">${chk('Thuốc vận mạch', P+'meds.vpOn', vpShown(m))}${vpShown(m) ? '<span class="hint">chọn được nhiều thuốc</span>' : ''}</div>
     ${vpShown(m) ? vpBlock(p, P) : ''}
     <div class="medg">${chk('Thuốc nguy cơ cao khác', P+'meds.hrOn', hrShown(m))}</div>
     ${hrShown(m) ? `<div class="grid">
       ${medF('Insulin', P+'meds.insulin', m.insulin)}${sedBlock(p, P, i)}
-      ${fld('Phản ứng bất thường đối với thuốc nguy cơ cao khác', P+'meds.reaction', m.reaction, {w:'wf'})}
-    </div>` : ''}
+      ${fld('Phản ứng bất thường đối với thuốc nguy cơ cao khác', P+'meds.reaction', m.reaction, {w:'wf'})}</div>` : ''}
     <div class="sub">Dinh dưỡng</div>
     <div class="grid g4">${fld('Đường', P+'nutr.route', nu.route, {ph:'Sonde, TM, miệng…'})}${fld('Lượng ăn TB (ml)', P+'nutr.amount', nu.amount, {num:1})}${fld('Tồn dư (ml)', P+'nutr.residual', nu.residual, {num:1})}</div>
-    <div class="sub">Cân bằng dịch trong kíp</div>
-    ${fluidBlock(p, P, i)}
     <div class="sub">Xét nghiệm</div>
     <div class="grid">${fld('XN cần lấy / theo dõi', P+'bundle.labs', xn.labs, {w:'wf'})}</div>`);
-  body += sbar('C', 'TẠI GIƯỜNG', `
-    <div class="cks" style="flex-direction:column;align-items:stretch">${BEDCHK.map(([k,l]) => chk(l, P+'bedc.'+k, bc[k])).join('')}</div>
-    <div class="grid" style="margin-top:8px">${fld('Lần xoay trở gần nhất lúc', P+'bedc.turn', bc.turn, {type:'time'})}</div>`);
-  body += sbar('R', 'ĐỀ XUẤT', `
+  body += sx(p, i, h, 6, 'Đề xuất', () => `
     <div class="grid">${fld('Cần lưu ý ở kíp sau', P+'r.todo', r.todo, {area:1, w:'wf'})}</div>
+    <div class="sub">Kiểm tra tại giường</div>
+    <div class="cks" style="flex-direction:column;align-items:stretch">${BEDCHK.map(([k,l]) => chk(l, P+'bedc.'+k, bc[k])).join('')}</div>
+    <div class="grid" style="margin-top:8px">${fld('Lần xoay trở gần nhất lúc', P+'bedc.turn', bc.turn, {type:'time'})}</div>
+    <div class="sub">Người nhà</div>
     <div class="row">${chk('Đã tiếp xúc người nhà', P+'r.family', r.family)}</div>
-    <div class="grid" style="margin-top:8px">${fld('Người nhà có thắc mắc / nhu cầu', P+'r.familyNeeds', r.familyNeeds, {w:'wf'})}</div>`);
+    <div class="grid" style="margin-top:8px">${fld('Người nhà có thắc mắc / nhu cầu', P+'r.familyNeeds', r.familyNeeds, {w:'wf'})}</div>
+    ${filled(s.vitals) || filled(s.event) ? `<div class="sub">Nội dung ghi theo mẫu cũ</div><div class="grid">${fld('DHST bất thường / điểm cảnh báo sớm', P+'s.vitals', s.vitals, {w:'wf'})}${fld('Biến cố trong kíp và cách xử trí', P+'s.event', s.event, {area:1, w:'wf'})}</div>` : ''}`);
   return pcWrap(p, i, h, body);
 }
 /* thu gọn: nhóm "Thuốc vận mạch" / "Thuốc nguy cơ cao khác" chỉ mở ra khi tích chọn (phiếu cũ đã có thuốc thì tự mở) */
@@ -2864,6 +2883,7 @@ document.addEventListener('click', e => {
     hstc(){ hstcOpen(cur, cur.patients[+b.dataset.i]); },
     rmHstc(){ const p = cur.patients[+b.dataset.i]; if(p && p.hstc){ delete p.hstc[b.dataset.k]; touched(); rerender(); } },
     addDrain(){ const D = ensureDrains(cur.patients[+b.dataset.i]); D.push({ id:uid() }); touched(); rerender(); toast('Đã thêm ' + drainLabel(D, D.length - 1).toLowerCase()); },
+    async rmCvc(){ const p = cur.patients[+b.dataset.i], c = await choose('Bỏ dòng CVC ghi theo mẫu cũ khỏi phiếu?\nHãy chắc rằng CVC đã được đánh dấu trên sơ đồ cơ thể, nếu người bệnh còn CVC.', ['Bỏ dòng này', 'Hủy']); if(c !== 0) return; p.tubes.cvc = {}; touched(); rerender(); },
     async rmDrain(){
       const D = ensureDrains(cur.patients[+b.dataset.i]), j = +b.dataset.j, t = D[j] || {};
       if([t.site, t.date, t.status, t.out].some(filled)){ const c = await choose(`Bỏ ${drainLabel(D, j).toLowerCase()}${t.site ? ' (' + t.site + ')' : ''} khỏi phiếu?`, ['Bỏ ống này', 'Hủy']); if(c !== 0) return; }
@@ -3040,7 +3060,7 @@ function ppDD(p, h){
   const tRow = (l, t, key) => { t = t || {}; const d = dwellDays(t.date, t.time, h.date), st = [filled(t.out) ? 'ra ' + esc(t.out) + ' ml' : '', esc(t.status || '')].filter(Boolean).join(' · ');
     return `<tr><td>${l}</td><td>${esc(t.site)}</td><td>${t.date ? esc(whenText(t.date, t.time)) + (d ? ` (${key && d >= dueOf(key) ? '<b>' + dwellTag(d, dueOf(key)) + '</b>' : dwellTag(d)})` : '') : ''}</td><td>${st}</td></tr>`; };
   const D = ensureDrains(p), Df = D.filter((t, j) => j === 0 || [t.site, t.date, t.status, t.out].some(filled)), dS = drainSum(p);
-  const tubes = TUBES.map(([k,l]) => tRow(l, (p.tubes||{})[k], DWELL_DUE[k] ? k : '')).join('') + Df.map((t, j) => tRow(drainLabel(Df, j), t)).join('');
+  const tubes = tubesOf(p).map(([k,l]) => tRow(l, (p.tubes||{})[k], DWELL_DUE[k] ? k : '')).join('') + Df.map((t, j) => tRow(drainLabel(Df, j), t)).join('');
   const marks = (p.marks||[]).map((mk,j) => { const lt = mk.type === 'line' ? lineText(mk, h) : ''; return `${MK[mk.type][0]}${j+1}${mk.grade?' độ '+esc(mk.grade):''}${mk.note?': '+esc(mk.note):''}${lt ? ' (' + esc(lt) + ')' : ''}`; }).join(' · ');
   const med = (l, v) => box(v && v.on, l) + (v && v.rate ? ' ' + esc(v.rate) + ' ml/h' : '');
   o += `<div class="pr"><div class="lt A">A</div><div class="tx"><div class="mini">${mapSVG(p,'front',0,1)}${mapSVG(p,'back',0,1)}
