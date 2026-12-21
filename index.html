@@ -500,6 +500,22 @@ table.at td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:t
   .mk-line{fill:#2160a8}.mk-drain{fill:#d26a12}.mk-ulcer{fill:#c0392b}.mk-n{fill:#000}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* thẻ BN phiếu bác sĩ: 6 mục */
+.sx-top{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:10px}
+.sx-w{background:var(--red-soft);color:var(--red);font-weight:700;font-size:13px;border-radius:8px;padding:5px 9px}
+.sx{border:1px solid var(--line);border-radius:10px;margin-top:8px;background:var(--card);overflow:clip}
+.sx-h{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:7px 11px;border:0;background:var(--card2);text-align:left;color:inherit}
+button.sx-h{cursor:pointer}button.sx-h:hover{background:var(--pri-soft)}button.sx-h:focus-visible{outline:3px solid var(--pri2);outline-offset:-3px}
+.sx.on>.sx-h{background:var(--pri-soft)}.pc.open .sx-h .chev{transform:none}.pc.open .sx.on>.sx-h .chev{transform:rotate(180deg)}
+.sx-n{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--pri);color:var(--pri-ink);font-weight:700;font-size:13px}
+.sx-t{flex:1;min-width:0}.sx-t b{display:block;font-size:14.5px;line-height:1.3}
+.sx-t small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:13px;line-height:1.35}.sx-t small.no{color:var(--amb);font-weight:600}
+.sx-tag{display:inline-block;margin-left:7px;padding:0 7px;border-radius:99px;background:var(--soft);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}.sx-tag.pr{background:var(--pri);color:var(--pri-ink)}
+.sx-b{padding:9px 11px 11px;border-top:1px solid var(--line)}
+.sx-note{margin:0 0 6px;padding:7px 10px;border-radius:8px;background:var(--amb-soft);font-size:13px}
+.vg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px 8px}.vg input{font-weight:650;font-size:15px}
+.ev{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;margin-bottom:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:700px){.vg{grid-template-columns:repeat(12,minmax(0,1fr))}.vg .f{grid-column:span 3}.vg .f.fl{grid-column:span 4}.vg input{padding:5px 6px}.two,.ev{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>
 /* ================= CẤU HÌNH MÁY CHỦ (Firebase) =================
@@ -2161,66 +2177,61 @@ function prevBox(p){
   return `<div class="prev">${fr ? `<div class="src">↺ Thông tin chép từ phiếu ${esc(fmtD(fr.date))}. Kiểm tra lại và sửa những gì đã thay đổi.</div>` : ''}${p.prevR ? `<b>Kíp trước dặn:</b> ${esc(p.prevR)}` : ''}</div>`;
 }
 
-/* ---------- BS patient card ---------- */
+/* ---------- BS patient card: 6 mục ---------- */
+/* mục nào đang mở, theo từng BN; chỉ nhớ trên màn hình, không lưu vào phiếu */
+const SX = {};
+/* BN mới chưa có tên: mở mục 1 và giữ mở khi đang ghi dở */
+const sxOpen = (p, n) => { const o = SX[p.id] || (SX[p.id] = {}); if(n === 1 && !(1 in o) && !filled(p.name)) o[1] = true; return n in o ? o[n] : n === 3; };
+const cutT = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).trim() + '…' : t; };
+/* dòng tóm tắt khi mục thu gọn; rỗng = chưa ghi gì */
+function sxSum(p, n, h){
+  const a = p.a || {}, b = p.b || {}, r = p.r || {}, J = L => L.filter(Boolean).join(' · ');
+  if(n === 1) return J([p.mrn && 'BA ' + p.mrn, p.age && p.age + ' tuổi', p.weight && p.weight + ' kg', p.dx, b.history && 'Nền: ' + b.history]);
+  if(n === 3) return J([p.course && 'Khám: ' + cutT(p.course, 70), p.labsum && 'CLS: ' + cutT(p.labsum, 70), a.pending && 'Đang chờ: ' + cutT(a.pending, 40)]);
+  if(n === 4){ const nh = hstcList(p).length; return J([a.resp && (RESP.find(x => x[0] === a.resp) || [,''])[1], a.hemo === 'vaso' ? 'Vận mạch' + (a.vaso ? ' ' + a.vaso : '') : a.hemo === 'stable' && 'Huyết động ổn định', a.gcs && 'GCS ' + a.gcs, a.rass && 'RASS mục tiêu ' + a.rass, a.proc, nh && nh + ' thang điểm']); }
+  if(n === 5) return J([...ABX.filter(([k]) => a[k]).map(([k, ks]) => { const d = dayN(a[ks], h.date); return cutT(a[k], 40) + (d ? ' (ngày ' + d + ')' : ''); }), ...infText(a).map(x => cutT(x, 40)), a.culture && 'Cấy: ' + cutT(a.culture, 40)]);
+  const td = TODO.filter(([k]) => { const t = (r.todo || {})[k]; return t && (t.on || t.text); }).length;
+  return J([r.monitor && cutT(r.monitor, 80), td && td + ' việc cho kíp sau']);
+}
+function sx(p, i, h, n, title, body, tag){
+  const op = sxOpen(p, n), sum = op ? '' : sxSum(p, n, h);
+  return `<section class="sx ${op ? 'on' : ''}"><button type="button" class="sx-h" data-act="sx" data-i="${i}" data-n="${n}" aria-expanded="${op}"><span class="sx-n">${n}</span><span class="sx-t"><b>${title}${tag || ''}</b>${op ? '' : `<small class="${sum ? '' : 'no'}">${esc(sum) || 'Chưa ghi'}</small>`}</span>${chev}</button>${op ? `<div class="sx-b">${body()}</div>` : ''}</section>`;
+}
 function pcBS(p, i, h){
-  const P = `patients.${i}.`, a = p.a || {}, b = p.b || {}, r = p.r || {todo:{}}, s = p.s || {}, f = p.focus || {}, v = p.vs || {};
-  const lvl = p.level === 'red' || p.level === 'amber';
+  const P = `patients.${i}.`, a = p.a || {}, b = p.b || {}, r = p.r || {todo:{}}, s = p.s || {}, v = p.vs || {}, f = p.fluid || {};
+  const keep = p.unchanged ? '<span class="sx-tag">như kíp trước</span>' : '', noPr = p.unchanged ? '<p class="sx-note">Đang chọn “Không thay đổi so với kíp trước” nên mục này không in ra phiếu. Có thay đổi thì bỏ chọn ở đầu thẻ.</p>' : '';
+  const warn = [p.allergy === 'yes' && 'Dị ứng: ' + (p.allergyText || 'chưa ghi rõ'), b.limDnr && 'DNR', b.limNoInt && 'Không đặt lại NKQ'].filter(Boolean);
   let body = prevBox(p) + srcRow(p, P, h) + `
-  <div class="grid g4" style="margin-top:12px">
-    ${fld('Giường', P+'bed', p.bed)}
-    ${fld('Mã bệnh án', P+'mrn', p.mrn)}
-    ${fld('Họ tên', P+'name', p.name, {w:'w2'})}
-    ${fld('Tuổi', P+'age', p.age, {num:1})}
-    ${fld('Cân nặng (kg)', P+'weight', p.weight, {num:1})}
-    ${fld('Ngày vào HSTC', P+'admit', p.admit, {type:'date', w:'w2', calc:calc('day', P+'admit')})}
-    ${fld('Chẩn đoán', P+'dx', p.dx, {w:'wf'})}
-  </div>
-  <div class="clin">
-    <div class="sub" style="margin-top:0">Dấu hiệu sinh tồn lúc bàn giao</div>
-    <div class="grid g4">
-      ${fld('Huyết áp (mmHg)', P+'vs.bp', v.bp, {num:2, ph:'120/80'})}
-      ${fld('Mạch (lần/phút)', P+'vs.hr', v.hr, {num:1})}
-      ${fld('SpO₂ (%)', P+'vs.spo2', v.spo2, {num:1})}
-      ${fld('Nhiệt độ (°C)', P+'vs.t', v.t, {num:1})}
-    </div>
-    <div class="sub">Bilan dịch trong kíp</div>
-    ${fluidBlock(p, P, i)}
-    <div class="grid" style="margin-top:8px">
-    ${fld('Khám lâm sàng', P+'course', p.course, {area:1, w:'wf', ph:'Diễn tiến, khám lâm sàng, tình trạng hiện tại'})}
-    ${fld('Cận lâm sàng', P+'labsum', p.labsum, {area:1, w:'wf', ph:'Kết quả xét nghiệm, chẩn đoán hình ảnh đáng chú ý'})}
-  </div></div>
-  <div class="row" style="margin-top:10px"><span class="lab">Mức độ</span>${seg(P+'level', p.level, [['red','Nặng lên','lv-red'],['amber','Theo dõi sát','lv-amber'],['green','Ổn định','lv-green']])}</div>
-  <div class="row"><span class="lab">Dị ứng</span>${seg(P+'allergy', p.allergy, [['no','Không'],['yes','Có']])}${p.allergy==='yes' ? `<div style="flex:1;min-width:180px">${inp(P+'allergyText', p.allergyText, {ph:'Dị ứng với…'})}</div>` : ''}</div>
-  <div class="row" style="margin-top:12px">${chk('Không thay đổi so với kíp trước (chỉ ghi DHST, bilan và mục R)', P+'unchanged', p.unchanged, {rr:1})}</div>`;
-  if(p.unchanged){
-    body += `<div class="unch">Tình huống, bối cảnh và đánh giá giữ nguyên như kíp trước. Chỉ cần cập nhật dấu hiệu sinh tồn, bilan dịch ở trên và mục R bên dưới.</div>`;
-  } else {
-    body += sbar('S', 'TÌNH HUỐNG', `<div class="grid">
-      ${fld('Lúc (giờ)', P+'s.time', s.time, {type:'time'})}
-      ${fld('Diễn tiến / biến cố / can thiệp trong kíp', P+'s.text', s.text, {area:1, w:'wf', rows:3})}</div>`);
-    body += sbar('B', 'BỐI CẢNH', `
-      <div class="grid">${fld('Bệnh nền / tiền sử quan trọng', P+'b.history', b.history, {area:1, w:'wf'})}</div>
-      <div class="sub">Giới hạn điều trị</div>
-      <div class="cks">${chk('Điều trị tối đa', P+'b.limMax', b.limMax)}${chk('DNR', P+'b.limDnr', b.limDnr)}${chk('Không đặt lại NKQ', P+'b.limNoInt', b.limNoInt)}${chk('Người nhà đã được thông báo', P+'b.family', b.family)}</div>`);
-    body += sbar('A', 'ĐÁNH GIÁ', `
-      <div class="sub">Hô hấp</div>
-      <div class="row">${seg(P+'a.resp', a.resp, RESP)}</div>
-      <div class="grid" style="margin-top:8px">${fld('Thông số', P+'a.respParams', a.respParams, {ph:'Mode, FiO₂, PEEP, Vt…'})}${fld('Khí máu', P+'a.abg', a.abg, {ph:'pH, PaCO₂, PaO₂, HCO₃⁻, lactat'})}</div>
-      <div class="sub">Huyết động</div>
-      <div class="row">${seg(P+'a.hemo', a.hemo, [['stable','Ổn định'],['vaso','Vận mạch']])}${a.hemo==='vaso' ? `<div style="flex:1;min-width:200px">${inp(P+'a.vaso', a.vaso, {ph:'Loại / liều'})}</div>` : ''}</div>
-      <div class="sub">Thần kinh</div>
-      <div class="grid g4">${fld('GCS', P+'a.gcs', a.gcs, {num:1})}${fld('An thần (thuốc/liều)', P+'a.sed', a.sed, {w:'w2'})}${fld('RASS mục tiêu', P+'a.rass', a.rass)}</div>
-      <div class="sub">Nhiễm khuẩn</div>
-      <div class="abx">${ABX.map(([k,ks],j) => `<div class="abr">${fld('Kháng sinh ' + (j+1), P+'a.'+k, a[k], {ph:'Tên – liều – đường dùng'})}${fld('Bắt đầu ngày', P+'a.'+ks, a[ks], {type:'date', calc:calc('abx', P+'a.'+ks)})}</div>`).join('')}</div>
-      <div class="grid" style="margin-top:10px">${fld('Cấy', P+'a.culture', a.culture)}${fld('CLS đang chờ', P+'a.pending', a.pending, {ph:'Kết quả chưa có, cần xem lại'})}</div>
-      <div class="sub">Thuốc truyền cần theo dõi sát khác</div>
-      ${infBlock(p, P, i)}
-      <div class="sub">Khác</div>
-      <div class="grid">${fld('Thủ thuật / ống / dẫn lưu', P+'a.proc', a.proc, {w:'wf'})}</div>`);
-  }
-  body += `<div class="sub">Thang điểm đã chấm trong công cụ HSTC</div>${hstcBox(p, i, 'bs')}`;
-  body += sbar('R', 'ĐỀ XUẤT', `
-    <div class="grid">${fld('Theo dõi', P+'r.monitor', r.monitor, {w:'wf'})}</div>
+  <div class="sx-top">${seg(P+'level', p.level, [['red','Nặng lên','lv-red'],['amber','Theo dõi sát','lv-amber'],['green','Ổn định','lv-green']])}${warn.map(w => `<span class="sx-w">⚠ ${esc(w)}</span>`).join('')}
+    ${chk('Không thay đổi so với kíp trước', P+'unchanged', p.unchanged, {rr:1})}</div>`;
+  body += sx(p, i, h, 1, 'Hành chính', () => `<div class="grid g4">
+      ${fld('Giường', P+'bed', p.bed)}${fld('Mã bệnh án', P+'mrn', p.mrn)}${fld('Họ tên', P+'name', p.name, {w:'w2'})}
+      ${fld('Tuổi', P+'age', p.age, {num:1})}${fld('Cân nặng (kg)', P+'weight', p.weight, {num:1})}${fld('Ngày vào HSTC', P+'admit', p.admit, {type:'date', w:'w2', calc:calc('day', P+'admit')})}
+      ${fld('Chẩn đoán', P+'dx', p.dx, {w:'wf'})}${fld('Bệnh nền / tiền sử quan trọng', P+'b.history', b.history, {area:1, w:'wf'})}</div>
+    <div class="row" style="margin-top:8px"><span class="lab">Dị ứng</span>${seg(P+'allergy', p.allergy, [['no','Không'],['yes','Có']])}${p.allergy==='yes' ? `<div style="flex:1;min-width:180px">${inp(P+'allergyText', p.allergyText, {ph:'Dị ứng với…'})}</div>` : ''}</div>
+    <div class="sub">Giới hạn điều trị</div>
+    <div class="cks">${chk('Điều trị tối đa', P+'b.limMax', b.limMax, {rr:1})}${chk('DNR', P+'b.limDnr', b.limDnr, {rr:1})}${chk('Không đặt lại NKQ', P+'b.limNoInt', b.limNoInt, {rr:1})}${chk('Người nhà đã được thông báo', P+'b.family', b.family)}</div>`);
+  /* mục 2 luôn hiện đủ các ô, không thu gọn */
+  body += `<section class="sx on fix"><div class="sx-h"><span class="sx-n">2</span><span class="sx-t"><b>Dấu hiệu sinh tồn, bilan xuất nhập</b></span></div><div class="sx-b"><div class="vg">
+      ${fld('HA (mmHg)', P+'vs.bp', v.bp, {num:2, ph:'120/80'})}${fld('Mạch (l/p)', P+'vs.hr', v.hr, {num:1})}${fld('SpO₂ (%)', P+'vs.spo2', v.spo2, {num:1})}${fld('Nhiệt (°C)', P+'vs.t', v.t, {num:1})}
+      ${fld('Dịch nhập (ml)', P+'fluid.in', f.in, {num:1, w:'fl'})}${fld('Dịch xuất (ml)', P+'fluid.out', f.out, {num:1, w:'fl'})}${fld('Bilan (ml)', P+'fluid.bal', f.bal, {num:2, w:'fl'})}</div>
+      <div class="fsync" data-fsync="${i}"></div>${Array.isArray(p.drains) ? `<div class="dsum" data-dsum="${i}"></div>` : ''}</div></section>`;
+  body += sx(p, i, h, 3, 'Khám lâm sàng và cận lâm sàng', () => `
+    ${p.unchanged ? '' : `<div class="ev">${fld('Lúc (giờ)', P+'s.time', s.time, {type:'time'})}${fld('Diễn tiến / biến cố / can thiệp trong kíp', P+'s.text', s.text)}</div>`}
+    <div class="two">${fld('Khám lâm sàng', P+'course', p.course, {area:1, rows:4, ph:'Khám và tình trạng hiện tại'})}${fld('Cận lâm sàng', P+'labsum', p.labsum, {area:1, rows:4, ph:'Xét nghiệm, chẩn đoán hình ảnh đáng chú ý'})}</div>
+    <div class="grid" style="margin-top:8px">${fld('CLS đang chờ', P+'a.pending', a.pending, {ph:'Kết quả chưa có, cần xem lại', w:'wf'})}</div>`);
+  body += sx(p, i, h, 4, 'Hô hấp, huyết động, thần kinh, thang điểm', () => noPr + `
+    <div class="sub">Hô hấp</div><div class="row">${seg(P+'a.resp', a.resp, RESP)}</div>
+    <div class="grid" style="margin-top:8px">${fld('Thông số', P+'a.respParams', a.respParams, {ph:'Mode, FiO₂, PEEP, Vt…'})}${fld('Khí máu', P+'a.abg', a.abg, {ph:'pH, PaCO₂, PaO₂, HCO₃⁻, lactat'})}</div>
+    <div class="sub">Huyết động</div><div class="row">${seg(P+'a.hemo', a.hemo, [['stable','Ổn định'],['vaso','Vận mạch']])}${a.hemo==='vaso' ? `<div style="flex:1;min-width:200px">${inp(P+'a.vaso', a.vaso, {ph:'Loại / liều'})}</div>` : ''}</div>
+    <div class="sub">Thần kinh</div><div class="grid g4">${fld('GCS', P+'a.gcs', a.gcs, {num:1})}${fld('RASS mục tiêu', P+'a.rass', a.rass)}${fld('An thần (thuốc/liều)', P+'a.sed', a.sed, {w:'w2'})}</div>
+    <div class="sub">Thủ thuật / ống / dẫn lưu</div>${inp(P+'a.proc', a.proc)}
+    <div class="sub">Thang điểm đã chấm trong công cụ HSTC</div>${hstcBox(p, i, 'bs')}`, keep);
+  body += sx(p, i, h, 5, 'Kháng sinh, thuốc truyền', () => noPr + `
+    <div class="abx">${ABX.map(([k,ks],j) => `<div class="abr">${fld('Kháng sinh ' + (j+1), P+'a.'+k, a[k], {ph:'Tên – liều – đường dùng'})}${fld('Bắt đầu ngày', P+'a.'+ks, a[ks], {type:'date', calc:calc('abx', P+'a.'+ks)})}</div>`).join('')}</div>
+    <div class="grid" style="margin-top:8px">${fld('Cấy', P+'a.culture', a.culture, {w:'wf', ph:'Bệnh phẩm, ngày cấy, kết quả'})}</div>
+    <div class="sub">Thuốc truyền cần theo dõi sát khác</div>${infBlock(p, P, i)}`, keep);
+  body += sx(p, i, h, 6, 'Đề xuất, bàn giao', () => `<div class="grid">${fld('Theo dõi', P+'r.monitor', r.monitor, {w:'wf'})}</div>
     <div class="sub">Việc cần làm cho kíp sau</div>
     <div class="todo">${TODO.map(([k,l]) => { const t = (r.todo||{})[k] || {}; return `${chk(l, P+'r.todo.'+k+'.on', t.on, {rr:1})}${t.on || t.text ? inp(P+'r.todo.'+k+'.text', t.text, {ph:'Ghi cụ thể…'}) : '<span></span>'}`; }).join('')}</div>`);
   return pcWrap(p, i, h, body);
@@ -2831,6 +2842,7 @@ document.addEventListener('click', e => {
       }
       touched(); rerender(); toast('Đã đưa BN trở lại phiếu'); },
     sortBed(){ cur.patients.sort((a,b) => natCmp(a.bed, b.bed)); touched(); rerender(); },
+    sx(){ const p = cur.patients[+b.dataset.i], n = +b.dataset.n; (SX[p.id] = SX[p.id] || {})[n] = !sxOpen(p, n); rerender(); },
     openAll(){ cur.patients.forEach(p => p.open = true); touched(); rerender(); },
     closeAll(){ cur.patients.forEach(p => p.open = false); touched(); rerender(); },
     roster(){ const other = cur.part === 'bs' ? 'dd' : 'bs'; const src = DB.handovers.filter(x => x.part === other).sort((a,b) => (b.date||'').localeCompare(a.date||'') || b.updated - a.updated)[0];
