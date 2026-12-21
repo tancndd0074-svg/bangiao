@@ -500,6 +500,10 @@ table.at td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:t
   .mk-line{fill:#2160a8}.mk-drain{fill:#d26a12}.mk-ulcer{fill:#c0392b}.mk-n{fill:#000}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* bảng thông báo trang chủ */
+.notice{background:var(--yel);color:var(--yel-ink);border-radius:var(--r);padding:16px 18px;margin:0 0 12px;text-align:center}
+.notice small{display:block;font-size:14px;font-weight:700}
+.notice p{margin:4px 0 0;font-size:clamp(23px,5.2vw,34px);line-height:1.25;font-weight:800;text-wrap:balance}
 /* thẻ BN phiếu bác sĩ: 6 mục */
 .sx-top{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:10px}
 .sx-w{background:var(--red-soft);color:var(--red);font-weight:700;font-size:13px;border-radius:8px;padding:5px 9px}
@@ -1336,6 +1340,15 @@ function hRow(h){
 }
 
 /* ================= TRANG CHỦ: 2 MỤC LỚN ================= */
+/* Bảng thông báo ở trang chủ: tự ẩn khi qua giờ "den". Thông báo mới: thay "text" và "den" (giờ Việt Nam) */
+const NOTICE = { text:'Phiếu bác sĩ và điều dưỡng vừa đổi giao diện thành 6 mục', den:'2026-12-25T07:00:00+07:00' };
+let noticeT = null;
+function noticeHTML(){
+  const left = new Date(NOTICE.den).getTime() - Date.now(); clearTimeout(noticeT);
+  if(!NOTICE.text || !(left > 0)) return '';
+  if(left < 2e9) noticeT = setTimeout(() => { const el = document.getElementById('notice'); if(el) el.remove(); }, left);   /* trang đang mở cũng tự gỡ */
+  return `<div class="notice" id="notice" role="status"><small>Thông báo</small><p>${esc(NOTICE.text)}</p></div>`;
+}
 function mainHTML(){
   const rd = reportDay(), prev = addDays(rd, -1);
   let st;
@@ -1346,6 +1359,7 @@ function mainHTML(){
   return `
   <header class="app-h"><div class="grow"><h1>Bàn giao kíp trực</h1><small>${UNIT}</small></div><span class="status" id="status">${lastSaved?'Đã lưu '+lastSaved:''}</span></header>
   <main>
+    ${noticeHTML()}
     <button type="button" class="mcard" data-act="goStats">
       <span class="mn">1</span>
       <span class="mt"><b>Số liệu kíp trực</b><small>Bảng Cấp cứu và Hồi sức tích cực · tổng kết 2 ngày, tổng kết tuần</small><span class="mst">${st}</span></span>
