@@ -741,8 +741,23 @@ table.at{font-size:15px}table.at td,table.at th{padding:9px 6px}table.at th{font
 body.au-dock main{margin-left:auto}
 
 @media (min-width:931px){.au-btn{left:14px;right:auto;bottom:98px;width:230px;border-radius:14px;min-height:44px;box-shadow:none}.au-btn.ok{background:none;border:0;color:#A9D8C6;font-weight:500;text-align:left;padding:6px 14px;font-size:15.5px}.au-btn.info{background:var(--side2);color:#fff;border:0}}
+/* ---- robot soát lỗi ---- */
+.rb{position:fixed;left:0;bottom:92px;width:262px;z-index:34;pointer-events:none}.rb>*{pointer-events:auto}
+.v-home .sb nav,.v-stats .sb nav{padding-bottom:138px;flex:1 0 auto}
+.rb-r{position:relative;display:block;width:118px;margin:0 auto;padding:0;border:0;background:none;border-radius:20px}.rb-r svg{display:block;width:100%;overflow:visible}
+.rb .sh{fill:#000;opacity:.2}.rb .ln,.rb .lm{stroke:#BFDCDC;stroke-width:5;fill:none;stroke-linecap:round}.rb .hn,.rb .ft,.rb .er{fill:#5FB3B0}.rb .wh{fill:#F4FAFA}.rb .sc{fill:#0A2F35;stroke:#5FB3B0;stroke-width:2}.rb .ec{fill:none;stroke:#DE6647;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.rb .an{fill:#7FE0B4}.rb .ey{fill:#8FF0D0;transform-origin:var(--ey,60px 47px);animation:rbk 4.600s infinite}.rb .mo,.rb .bw{fill:none;stroke:#8FF0D0;stroke-width:3;stroke-linecap:round}.rb .m0,.rb .bw{display:none}
+.rb.bad .an{fill:#FF6B5E;animation:rbl 1.200s infinite}.rb.bad .ey{fill:#FFD27A}.rb.bad .mo,.rb.bad .bw{stroke:#FFD27A}.rb.bad .m1{display:none}.rb.bad .m0,.rb.bad .bw{display:inline}
+.rb .bd{animation:rbf 3.400s ease-in-out infinite}.rb .ar{transform-origin:85px 86px;transform:rotate(38deg);transition:transform .3s}.rb.rb-on .ar{animation:rbw .700s ease-in-out 5}.rb.rb-on .ar{transform:rotate(0)}
+.rb-n{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;padding:3px 13px;border-radius:14px;background:#D32F2F;color:#fff;border:3px solid var(--side);font:700 16px/22px 'Be Vietnam Pro',sans-serif}.rb-l{display:block;width:calc(100% + 22px);border:0;background:var(--red-soft);color:var(--ink);border-radius:11px;padding:8px 12px;font:600 15px/1.35 'Be Vietnam Pro',sans-serif;text-align:left;cursor:pointer}.rb-l small{display:block;font-size:13px;font-weight:500;color:var(--muted)}.rb-l span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rb-b em{font-style:normal;font-size:14px;color:var(--muted)}
+.rb-b{position:absolute;left:206px;bottom:52px;width:330px;background:var(--card);color:var(--ink);border-radius:18px 18px 18px 5px;padding:14px 40px 14px 18px;box-shadow:0 8px 28px rgba(6,40,45,.28);display:flex;flex-direction:column;gap:9px;animation:rbp .280s ease-out}.rb-b p{margin:0;font-size:17px;line-height:1.4;font-weight:600;text-wrap:pretty}.rb-b b{color:var(--red)}
+.rb-x{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;background:none;color:var(--muted);font-size:15px;border-radius:10px}.rb-x:hover{background:var(--card2)}
+/* lời chào kèm lỗi: gọn, mỗi lỗi một dòng */
+.rb-hi .rb-b{gap:6px;padding-top:11px;padding-bottom:11px}.rb-hi .rb-l{padding:5px 10px;font-size:14px;line-height:1.3}
+.rb-ec{fill:none;stroke:#7FE0B4;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;animation:rbec 3s linear infinite}.rb.bad .rb-ec{stroke:#FF8A6B}@keyframes rbec{from{stroke-dashoffset:100}60%,to{stroke-dashoffset:0}}
+@keyframes rbf{50%{transform:translateY(-4px)}}@keyframes rbk{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.12)}}@keyframes rbw{0%,100%{transform:rotate(0)}50%{transform:rotate(-24deg)}}@keyframes rbl{50%{opacity:.35}}@keyframes rbp{from{opacity:0;transform:translateX(-10px) scale(.96)}}
 /* ---- màn hình vừa ---- */
-@media (max-width:930px){.sb{width:86px;padding:18px 8px}.sb-t b,.sb-me span{display:none}.sb-t{justify-content:center;padding:0}.sb nav button{flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:4px 2px;font-size:12.5px;white-space:normal;text-align:center;line-height:1.2}.sb-me{justify-content:center}.sb .tl{display:none}.sb .ts{display:inline}.au-btn.ok{display:none}
+@media (max-width:930px){.sb{width:86px;padding:18px 8px}.sb-t b,.sb-me span{display:none}.sb-t{justify-content:center;padding:0}.sb nav button{flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:4px 2px;font-size:12.5px;white-space:normal;text-align:center;line-height:1.2}.sb-me{justify-content:center}.sb .tl{display:none}.sb .ts{display:inline}.au-btn.ok{display:none}.rb{width:86px}.rb-r{width:74px}.rb-b{left:82px}.rb-n{font-size:13px;line-height:18px;padding:2px 8px}.v-home .sb nav,.v-stats .sb nav{padding-bottom:96px}
   .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}.tiles>*{grid-column:span 2}.tiles>.slot{grid-column:span 3}.hd,main{padding-left:20px;padding-right:20px}}
 @media (max-width:899px){.fm{grid-template-columns:200px minmax(0,1fr)}.lg{display:none}.tb button{flex-direction:column;gap:3px;text-align:center;font-size:14px;padding:8px 4px}.vbs{grid-template-columns:minmax(0,1fr)}.tube,.tube.dr{grid-template-columns:repeat(4,minmax(0,1fr))}.tube>b{grid-column:1/-1;padding:0}.tube .tst{grid-column:span 1}.tube.dr .tst{grid-column:span 4}}
 /* ---- điện thoại ---- */
@@ -763,6 +778,7 @@ body.au-dock main{margin-left:auto}
   .dept .sg{gap:8px}.sf{padding:9px 7px}.sf>span{font-size:14px}.card .stf{grid-template-columns:minmax(0,1fr)}
   .fb{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:9px 14px calc(9px + env(safe-area-inset-bottom));display:flex;gap:10px}.fb .b2{flex:1}.fb .b1{flex:1.4;padding:0 10px}
   .kn-b{min-height:92px}.rp2 .sum7{flex:1 1 100%}.v-edit .hd-r .b1,.v-edit .hd-r .b2{display:none}
+  .rb{left:auto;right:6px;width:58px;bottom:calc(72px + env(safe-area-inset-bottom))}.rb-r{width:54px}.rb-b{left:auto;right:4px;bottom:66px;width:min(290px,calc(100vw - 32px));border-radius:18px 18px 5px 18px}.rb-b p{font-size:16px}.rb-n{border-color:var(--bg);font-size:12.5px;padding:1px 7px;bottom:-8px}.rb.rb-pn{display:none}.rb .sh{opacity:.14}.rb .wh{stroke:#BFDCDC;stroke-width:1.5}
   .soonm{display:grid;gap:10px}.soonm button{border:0;border-radius:18px;background:var(--card);color:var(--ink);min-height:58px;padding:8px 18px;display:flex;align-items:center;gap:14px;text-align:left;font-size:16px;font-weight:600}.soonm .li{color:var(--pri2)}
   .fm{grid-template-columns:minmax(0,1fr);gap:14px}.pl{position:sticky;top:0;z-index:15;flex-direction:row;margin:-16px -14px 0;border-radius:0;padding:9px 14px;gap:8px;max-height:none;overflow-x:auto;border-bottom:1px solid var(--line)}.pl button{width:auto}
   .pl .who,.pl-s small,.pl .pl-a span{display:none}.pl .pl-p{padding:0;min-height:0}.pl .bed{width:50px;height:50px}.pl button[aria-current]{background:none}.pl .pl-p[aria-current] .bed{outline:3px solid var(--gold);outline-offset:1px}.pl .pl-s{min-height:50px;background:var(--card2);padding:0 14px;white-space:nowrap}.pl .pl-s[aria-current]{background:var(--side);color:#fff}.pl .pl-a{width:50px;min-height:50px;background:var(--pri-soft)}
@@ -775,7 +791,7 @@ body.au-dock main{margin-left:auto}
   input,textarea,select{font-size:16px!important}.lr textarea.f-name{font-size:17px!important}.vi input,.sf input{font-size:20px!important}
 }
 @media (min-width:900px){.fb{display:none}}
-@media (prefers-reduced-motion:reduce){.tile .plus{transition:none}}
+@media (prefers-reduced-motion:reduce){.rb *{animation:none!important}.tile .plus{transition:none}}
 }
 </style>
 <script>
@@ -1017,7 +1033,7 @@ window.App = {
     ME = me; DB = { handovers:[], daily:{} }; Sync.base.h.clear(); Sync.base.d.clear(); Sync.cut = { ...cut };
     hs.forEach(({ id, data }) => { Sync.base.h.set(id, JSON.stringify(data)); migrate(data); DB.handovers.push(data); });
     ds.forEach(({ id, data }) => { Sync.base.d.set(id, JSON.stringify(data)); DB.daily[id] = data; });
-    Sync.ready = true; lastSaved = ''; SD = null;
+    Sync.ready = true; lastSaved = ''; SD = null; RB.view = '';
     show(null, 'home');
     if(me.defaultPw) setTimeout(() => openChangePw(true), 300);
     setTimeout(hstcPull, 400);
@@ -3379,7 +3395,8 @@ function auMoveNext(h, p, n, q){
 }
 
 /* ---- khung hiển thị ---- */
-function renderAudit(){
+function renderAudit(){ auditPanel(); renderRobot(); }
+function auditPanel(){
   const app = $('#app'); let w = $('#auWrap');
   if(!app || !(view === 'stats' || (view === 'edit' && cur))){ if(w) w.remove(); document.body.classList.remove('au-dock'); AU.html = ''; return; }
   const L = AU.list = view === 'edit' ? auditH(cur) : auditStats(SD);
@@ -3387,13 +3404,58 @@ function renderAudit(){
   const open = L.length > 0 && (AU.open == null ? auDock() && n > 0 : AU.open);
   document.body.classList.toggle('au-dock', open && auDock());
   const ic = { bad:'!', warn:'!', info:'i' };
-  const html = (!L.length ? `<button type="button" class="au-btn ok" data-act="auClean" title="Công cụ đã tự kiểm tra ${view === 'edit' ? 'phiếu này' : 'số liệu kíp này'}: chưa thấy lỗi khi cho BN vào / ra khoa">✓ Không có lỗi</button>` : '')
+  const html = view === 'stats' && !open ? '' : (!L.length ? `<button type="button" class="au-btn ok" data-act="auClean" title="Công cụ đã tự kiểm tra ${view === 'edit' ? 'phiếu này' : 'số liệu kíp này'}: chưa thấy lỗi khi cho BN vào / ra khoa">✓ Không có lỗi</button>` : '')
     + (L.length && !open ? `<button type="button" class="au-btn ${nb ? 'bad' : n ? 'warn' : 'info'}" data-act="auToggle" aria-expanded="false">${n ? `⚠ ${n} lỗi cần sửa` : `ⓘ ${L.length} nhắc nhở`}</button>` : '')
     + (open ? `<aside class="au-panel" aria-label="Nhắc lỗi trong kíp"><div class="au-h"><div><b>Nhắc lỗi trong kíp${n ? ` · ${n}` : ''}</b><small>${view === 'edit' ? `Phiếu ${partName(cur.part)} ${fmtDM(cur.date)}` : `Số liệu kíp ${fmtDM(SD)}`} · công cụ tự kiểm tra, sửa ngay trong kíp</small></div><button type="button" class="au-x" data-act="auToggle" aria-label="Thu khung nhắc lỗi">✕</button></div>
       <div class="au-list">${L.map((x, i) => `<div class="au-m ${x.lv}"><span class="au-i" aria-hidden="true">${ic[x.lv]}</span><div class="au-b"><b>${esc(x.title)}</b><p>${esc(x.text)}${x.h && isLocked(x.h) && x.lv !== 'info' ? ' Phiếu đã ký khóa: mở khóa để sửa.' : ''}</p>${x.acts.length ? `<div class="au-a">${x.acts.map(([l], j) => `<button type="button" class="btn sm${j ? '' : ' pri'}" data-act="auDo" data-a="${i}.${j}">${esc(l)}</button>`).join('')}</div>` : ''}</div></div>`).join('')}</div></aside>` : '');
   if(!w){ w = document.createElement('div'); w.id = 'auWrap'; app.appendChild(w); AU.html = ''; }
   if(html !== AU.html){ w.innerHTML = html; AU.html = html; }
 }
+/* ================= ROBOT SOÁT LỖI =================
+   Đứng ở cột trái của Trang chủ và Số liệu kíp trực (điện thoại: góc phải dưới). Mỗi lần mở trang thì chào và báo kết quả soát lỗi thật.
+   Trang chủ: soát số liệu và hai phiếu của kíp vừa xong và kíp đang trực. Trang số liệu: đúng ngày đang xem. */
+const RB = { view:'', st:'', t:null, html:'', go:[], n:0 };   /* st: 'hi' đang chào (kèm lỗi nếu có), 'ls' chi tiết mở bằng tay, '' thu gọn */
+const RB_MS = 3000;
+const rbSerious = L => L.filter(x => x.lv !== 'info').map(x => x.title);
+function rbFind(){
+  if(view === 'stats'){ const T = rbSerious(auditStats(SD)); return T.length ? [{ T, go(){ AU.open = true; renderAudit(); } }] : []; }
+  const rd = reportDay(), out = [];
+  [addDays(rd, -1), rd].forEach(d => {
+    const bh = bsOfDay(d), now = d === rd;
+    if(!now || bh || DB.daily[d]){   /* kíp đang trực chưa ghi gì thì chưa phải lỗi */
+      const T = rbSerious(auditStats(d).filter(x => !(now && !bh && /^Chưa có phiếu bác sĩ/.test(x.title))));
+      if(T.length) out.push({ l:`Số liệu kíp ${fmtDM(d)}`, T, go(){ setSDquiet(d); AU.open = true; go('stats'); loadBoth(addDays(mondayOf(SD), -14)).then(ch => { if(ch && view === 'stats') rerender(); }); } }); }
+    DB.handovers.filter(h => h.part === 'dd' && h.date === d).slice(0, 1).forEach(h => { const T = rbSerious(auditH(h)); if(T.length) out.push({ l:`Phiếu điều dưỡng kíp ${fmtDM(d)}`, T, go(){ AU.open = true; openH(h.id); } }); });
+  });
+  return out;
+}
+const RB_SVG = `<svg viewBox="0 0 120 132" aria-hidden="true" style="--ey:60px 38px"><ellipse class="sh" cx="60" cy="127" rx="27" ry="4"/><g class="bd"><g class="al"><path d="M54 95q-22 0-28 11" fill="none" stroke="#7CC4BE" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="109" r="6.500" fill="#FFC44D"/></g><g class="ar" style="transform-origin:66px 95px"><path d="M66 95q34 6 48-9" fill="none" stroke="#7CC4BE" stroke-width="6" stroke-linecap="round"/><circle cx="117" cy="82" r="6.500" fill="#FFC44D"/></g><path d="M52 82h16l3 30H49z" fill="#BFDCDC"/><path d="M36 124q0-13 24-13t24 13z" fill="#F4FAFA"/><circle class="an" cx="60" cy="94" r="4.500"/><rect x="12" y="12" width="96" height="72" rx="13" fill="#F4FAFA"/><rect x="20" y="20" width="80" height="56" rx="7" fill="#0A2F35"/><g class="ey"><rect x="41.5" y="30.5" width="9" height="13" rx="4.5"/><rect x="69.5" y="30.5" width="9" height="13" rx="4.5"/></g><path class="mo m1" d="M53 47q7 5.6000000000000005 14 0"/><path class="mo m0" d="M54.4 50q5.6000000000000005 -4.500 11.200000000000001 0"/><path class="bw" d="M38 28l11-3M82 28l-11-3"/><path class="rb-ec" d="M24 65h18l4-6 5 12 5-9 3 3h37" pathLength="100"/></g></svg>`;
+function rbHide(){ clearTimeout(RB.t); RB.st = ''; renderRobot(); }
+/* chào kèm lỗi trong 3 giây rồi thu lại thành nhãn "Có n lỗi". Đang rê chuột trên bong bóng thì chờ đọc xong */
+function rbNext(){ const w = document.querySelector('#rb .rb-b'); if(w && RB.n && w.matches(':hover')) RB.t = setTimeout(rbNext, 800); else rbHide(); }
+function rbHello(){ clearTimeout(RB.t); RB.st = 'hi'; RB.t = setTimeout(rbNext, RB_MS); }
+function renderRobot(){
+  const app = $('#app'); let w = document.getElementById('rb'); const has = view === 'home' || view === 'stats';
+  if(!app || !has){ if(w) w.remove(); RB.view = view; RB.st = ''; RB.html = ''; clearTimeout(RB.t); return; }
+  RB.go = rbFind(); const n = RB.n = RB.go.reduce((s, x) => s + x.T.length, 0);
+  if(RB.view !== view){ RB.view = view; rbHello(); }
+  if(RB.st === 'ls' && !n){ clearTimeout(RB.t); RB.st = ''; }
+  const panel = !!document.querySelector('.au-panel'), st = panel ? '' : RB.st;
+  const L = RB.go.flatMap((x, i) => x.T.map(t => ({ t, i, l:x.l }))), M = L.slice(0, st === 'hi' ? 2 : 4), more = L.length - M.length;
+  const html = `${st ? `<div class="rb-b" role="status"><button type="button" class="rb-x" data-act="rbX" aria-label="Thu gọn">✕</button>${st === 'hi' ? `<p>Xin chào${n ? '' : ' bạn'}, ${n ? `hiện có <b>${n} lỗi</b>` : 'hiện tại chưa phát hiện lỗi.'}</p>` : `<p><b>Có ${n} lỗi</b></p>`}${M.map(x => `<button type="button" class="rb-l" data-act="rbGo" data-i="${x.i}">${x.l && st === 'ls' ? `<small>${x.l}</small>` : ''}<span>${esc(x.t.replace(/ \(BA [^)]*\)/, ''))}</span></button>`).join('')}${more > 0 ? `<em>và ${more} lỗi nữa</em>` : ''}</div>` : ''}
+    <button type="button" class="rb-r" data-act="rbTap" aria-label="Robot soát lỗi: ${n ? `có ${n} lỗi, bấm để xem` : 'chưa phát hiện lỗi'}">${RB_SVG}${n && !st ? `<i class="rb-n">Có ${n} lỗi</i>` : ''}</button>`;
+  if(!w){ w = document.createElement('div'); w.id = 'rb'; app.appendChild(w); RB.html = ''; }
+  w.className = `rb ${n ? 'bad' : 'ok'}${st === 'hi' ? ' rb-hi' : ''}${st === 'hi' ? ' rb-on' : ''}${panel ? ' rb-pn' : ''}`;
+  if(html !== RB.html){ w.innerHTML = html; RB.html = html; }
+}
+/* bấm robot: không lỗi thì chào lại; trang chủ thì mở / thu chi tiết (giữ đến khi bấm lần nữa); trang số liệu thì mở khung sửa lỗi */
+function rbTap(){ if(!RB.n){ if(RB.st) rbHide(); else { rbHello(); renderRobot(); } return; }
+  if(view === 'stats'){ RB.st = ''; clearTimeout(RB.t); RB.go[0].go(); return; }
+  if(RB.st === 'ls') rbHide(); else { clearTimeout(RB.t); RB.st = 'ls'; renderRobot(); } }
+/* bắt đầu nhập số thì bong bóng tự ẩn; để máy qua trang khác từ 10 phút rồi quay lại thì robot chào lại */
+document.addEventListener('focusin', e => { if(RB.st && e.target.matches && e.target.matches('main input,main textarea,main select')) rbHide(); });
+document.addEventListener('visibilitychange', () => { if(document.hidden){ RB.away = Date.now(); return; }
+  if(RB.away && Date.now() - RB.away > 6e5 && (view === 'home' || view === 'stats')){ RB.view = ''; renderRobot(); } RB.away = 0; });
 window.addEventListener('resize', () => { if(AU.open == null) renderAudit(); });
 /* cho BN thứ i của phiếu đang mở ra khỏi phiếu: hỏi lý do, giờ rời khoa. Trả về true nếu đã cho ra */
 async function rmPatient(i){
@@ -3566,6 +3628,9 @@ document.addEventListener('click', e => {
     async addP(){ const h0 = cur, r = await askSource(!h0.carried, h0); if(!r || cur !== h0 || LOCK) return;
       cur.patients.forEach(p => p.open = false); const p = Object.assign(newPatient(cur.part), r); cur.patients.push(p); PV[cur.id] = p.id; TAB[cur.part] = 1; linkRoster(cur); touched(); rerender(); setTimeout(()=>{ const el = document.getElementById('pc-'+p.id); el?.scrollIntoView({behavior:'smooth', block:'start'}); const ae = document.activeElement; if(!ae || ae === document.body || ae.dataset.act === 'addP') el?.querySelector('input')?.focus({preventScroll:true}); }, 50); },
     rmP(){ return rmPatient(+b.dataset.i); },
+    rbTap(){ rbTap(); },
+    rbX(){ rbHide(); },
+    rbGo(){ const x = RB.go[+b.dataset.i]; clearTimeout(RB.t); RB.st = ''; if(x) x.go(); },
     auToggle(){ AU.open = !document.querySelector('.au-panel'); renderAudit(); },
     auClean(){ toast(`Đã kiểm tra ${view === 'edit' ? 'phiếu này' : 'số liệu kíp này'}: chưa thấy lỗi khi cho BN vào / ra khoa`); },
     auDo(){ const [i, j] = b.dataset.a.split('.').map(Number), x = AU.list[i]; if(x && x.acts[j]) x.acts[j][1](); },
