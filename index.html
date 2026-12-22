@@ -564,16 +564,18 @@ svg.pic,svg.li{flex:none;display:block}
 button{cursor:pointer}button:disabled{cursor:default}
 button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
+/* tỷ lệ chuẩn: màn hình rộng 1707 điểm (khoa chốt theo mức thu nhỏ 75%, 22/12/2026); --z do setZ() tính theo bề rộng cửa sổ */
+#app,.mod .box,.toast{zoom:var(--z,1)}.mod .box{max-height:calc(90vh / var(--z,1))}
 /* ---- khung ---- */
-.sh{display:flex;min-height:100vh}
-.sb{flex:none;width:224px;position:sticky;top:0;height:100vh;background:var(--side);color:#fff;padding:22px 14px 16px;display:flex;flex-direction:column;gap:22px;overflow:auto}
-.sb-t{display:flex;align-items:center;gap:11px;padding:0 8px}.sb-t b{font-size:18px;line-height:1.25;font-weight:700}.sb-t .pic>rect:first-child{fill:#17646E}
-.sb nav{flex:1;display:flex;flex-direction:column;gap:4px}
-.sb nav button{min-height:48px;border:0;border-radius:14px;background:none;color:var(--sidet);padding:0 12px;display:flex;align-items:center;gap:11px;text-align:left;font-size:15px;font-weight:500;white-space:nowrap}
+.sh{display:flex;min-height:calc(100vh / var(--z,1))}
+.sb{flex:none;width:262px;position:sticky;top:0;height:calc(100vh / var(--z,1));background:var(--side);color:#fff;padding:26px 16px 18px;display:flex;flex-direction:column;gap:26px;overflow:auto}
+.sb-t{display:flex;align-items:center;gap:11px;padding:0 8px}.sb-t .pic{width:48px;height:48px}.sb-t b{font-size:21px;line-height:1.25;font-weight:700}.sb-t .pic>rect:first-child{fill:#17646E}
+.sb nav{flex:1;display:flex;flex-direction:column;gap:6px}
+.sb nav button{min-height:56px;border:0;border-radius:14px;background:none;color:var(--sidet);padding:0 12px;display:flex;align-items:center;gap:13px;text-align:left;font-size:17.5px;font-weight:500;white-space:nowrap}.sb nav .li{width:26px;height:26px}
 .sb nav button:hover,.sb-me:hover{background:rgba(255,255,255,.07)}.sb nav button[aria-current],.sb-me[aria-current]{background:var(--side2);color:#fff;font-weight:600}
 .sb-me{border:0;background:none;color:#fff;display:flex;align-items:center;gap:11px;text-align:left;padding:8px;border-radius:14px;min-height:54px}
 .sb-me i,.hd-me{flex:none;width:38px;height:38px;border-radius:50%;background:var(--side2);display:grid;place-items:center;font:600 14px 'Be Vietnam Pro',sans-serif;color:#fff;border:0}
-.sb-me b{display:block;font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.sb-me small{font-size:13px;color:#C4DCDD}
+.sb-me i{width:44px;height:44px;font-size:16px}.sb-me b{display:block;font-size:16.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.sb-me small{font-size:14.5px;color:#C4DCDD}
 .pg{flex:1;min-width:0}
 .hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:20px 26px 0;max-width:1560px;margin:0 auto}
 .hd-t{min-width:0}.hd h1{margin:0;font-size:26px;line-height:1.25;font-weight:700}.hd p{margin:2px 0 0;color:var(--muted)}
@@ -661,7 +663,9 @@ main{max-width:1560px;margin:0 auto;padding:18px 26px 84px;display:flex;flex-dir
 .lr textarea.f-name{text-transform:uppercase;font-weight:700;font-size:17px;padding-top:8px;padding-bottom:8px}.lr textarea.f-name::placeholder{text-transform:none;font-weight:400;font-size:15px}.lr.auto .ro b{font-size:17px}.tp [data-k$=".name"][data-k^="patients."]:not([data-k*=".meds."]):not([data-k*=".infL."]){font-weight:700;font-size:16.5px}
 .lr .ln{padding-top:11px;font-size:14px}.lr .del{min-height:40px;padding:0;border:0}
 @container (min-width:760px){.lr.er,.lr.tronl{grid-template-columns:20px minmax(0,1.2fr) 66px minmax(0,2fr) 38px}.lr.er .f-dx{grid-column:4}.lr.er .del{grid-column:5}}
-.card .stf{grid-template-columns:repeat(3,minmax(0,1fr))}.st2{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}.sg.one{display:block}.st2 .card h2{margin-bottom:8px}.sg.one .sf{padding:0;background:none}.sg.one .sf>span{display:none}
+.card .stf{grid-template-columns:repeat(3,minmax(0,1fr))}
+.staff{display:grid;grid-template-columns:auto var(--sc);align-items:center;gap:8px 18px;padding:9px 20px}.staff h2{font-size:16px;margin:0}.staff label{display:flex;align-items:center;gap:9px;min-width:0}.staff span{flex:none;font-size:14px;color:var(--muted);font-weight:500}.staff input,.staff textarea{min-height:40px;font-weight:600}.staff textarea{line-height:1.4;padding:8px 12px}
+.dept{display:flex;flex-direction:column}.dtb{margin-top:auto;display:flex;align-items:center;gap:14px;background:var(--pri-soft);border-radius:16px;padding:10px 10px 10px 16px}.conf+div+.dtb{margin-top:auto}.dtb>div:first-child{flex:1;min-width:0}.dept .dtb h3{color:var(--ink);font-size:16px;font-weight:700}.dtb small{display:block;font-size:13px;color:var(--muted);line-height:1.35}.dtb .sf{flex:none;width:112px;padding:0;background:none}.dtb .sf>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.dept #snote-cc:not(:empty){margin-bottom:10px}.dept .conf{margin-bottom:10px}
 .lbox:has(>.srcsel){container-type:normal;padding-bottom:18px}.lbox:has(>.srcsel){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.lbox>.srcsel,.lbox:has(>.srcsel)>:not(.hpc){grid-column:1/-1;margin:0!important}.srcsel{font-size:15px}
 .hpc{border:0;border-left:0;border-radius:16px;background:var(--card2);padding:13px 15px;margin:0;box-shadow:inset 5px 0 0 var(--line)}.hpc.lv-red{box-shadow:inset 5px 0 0 var(--red)}.hpc.lv-amber{box-shadow:inset 5px 0 0 var(--gold)}.hpc.lv-green{box-shadow:inset 5px 0 0 var(--bar)}
 .hpc{padding-left:20px}.hpc .hh{font-size:16px}.hpc .hdx,.hi>div{font-size:15px}.hi span{font-size:14px}.hi>div{grid-template-columns:110px minmax(0,1fr)}
@@ -688,7 +692,7 @@ input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px color-mix(in srgb,v
 /* ---- phiếu ---- */
 .fm{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
 .fr,.pt{display:flex;flex-direction:column;gap:14px;min-width:0}
-.pl{padding:10px;display:flex;flex-direction:column;gap:4px;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}
+.pl{padding:10px;display:flex;flex-direction:column;gap:4px;position:sticky;top:14px;max-height:calc(100vh / var(--z,1) - 28px);overflow:auto}
 .pl button{border:0;background:none;color:var(--ink);text-align:left;border-radius:15px;width:100%;flex:none}.pl button:hover{background:var(--card2)}.pl button[aria-current]{background:var(--pri-soft)}
 .pl-p{min-height:58px;padding:6px 8px;display:flex;align-items:center;gap:11px}
 .pl .bed{width:42px;min-width:42px;height:42px;padding:0;border-radius:13px;font-size:17px;font-weight:700;background:var(--soft);color:var(--ink)}.pl .lv-red .bed{background:#B3261E;color:#fff}.pl .lv-amber .bed{background:var(--bA);color:var(--bAi)}.pl .lv-green .bed{background:var(--bG);color:var(--bGi)}
@@ -734,14 +738,14 @@ table.at{font-size:15px}table.at td,table.at th{padding:9px 6px}table.at th{font
 @media (min-width:1720px){body.au-dock main,body.au-dock .hd{margin-left:0;margin-right:400px;max-width:none}body.au-dock .au-panel{top:18px;bottom:18px;right:18px;width:370px;max-height:none}body.au-dock main{margin-left:0}}
 body.au-dock main{margin-left:auto}
 
-@media (min-width:1241px){.au-btn{left:14px;right:auto;bottom:84px;width:196px;border-radius:14px;min-height:44px;box-shadow:none}.au-btn.ok{background:none;border:0;color:#A9D8C6;font-weight:500;text-align:left;padding:6px 14px;font-size:14px}.au-btn.info{background:var(--side2);color:#fff;border:0}}
+@media (min-width:931px){.au-btn{left:14px;right:auto;bottom:98px;width:230px;border-radius:14px;min-height:44px;box-shadow:none}.au-btn.ok{background:none;border:0;color:#A9D8C6;font-weight:500;text-align:left;padding:6px 14px;font-size:15.5px}.au-btn.info{background:var(--side2);color:#fff;border:0}}
 /* ---- màn hình vừa ---- */
-@media (max-width:1240px){.sb{width:86px;padding:18px 8px}.sb-t b,.sb-me span{display:none}.sb-t{justify-content:center;padding:0}.sb nav button{flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:4px 2px;font-size:12.5px;white-space:normal;text-align:center;line-height:1.2}.sb-me{justify-content:center}.sb .tl{display:none}.sb .ts{display:inline}.au-btn.ok{display:none}
+@media (max-width:930px){.sb{width:86px;padding:18px 8px}.sb-t b,.sb-me span{display:none}.sb-t{justify-content:center;padding:0}.sb nav button{flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:4px 2px;font-size:12.5px;white-space:normal;text-align:center;line-height:1.2}.sb-me{justify-content:center}.sb .tl{display:none}.sb .ts{display:inline}.au-btn.ok{display:none}
   .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}.tiles>*{grid-column:span 2}.tiles>.slot{grid-column:span 3}.hd,main{padding-left:20px;padding-right:20px}}
-@media (max-width:1180px){.fm{grid-template-columns:200px minmax(0,1fr)}.lg{display:none}.tb button{flex-direction:column;gap:3px;text-align:center;font-size:14px;padding:8px 4px}.vbs{grid-template-columns:minmax(0,1fr)}.tube,.tube.dr{grid-template-columns:repeat(4,minmax(0,1fr))}.tube>b{grid-column:1/-1;padding:0}.tube .tst{grid-column:span 1}.tube.dr .tst{grid-column:span 4}}
+@media (max-width:899px){.fm{grid-template-columns:200px minmax(0,1fr)}.lg{display:none}.tb button{flex-direction:column;gap:3px;text-align:center;font-size:14px;padding:8px 4px}.vbs{grid-template-columns:minmax(0,1fr)}.tube,.tube.dr{grid-template-columns:repeat(4,minmax(0,1fr))}.tube>b{grid-column:1/-1;padding:0}.tube .tst{grid-column:span 1}.tube.dr .tst{grid-column:span 4}}
 /* ---- điện thoại ---- */
 @media (max-width:899px){
-  .sh{display:block}.sb{display:none}.two-c,.v-home .two-c,.rp2,.st2{grid-template-columns:minmax(0,1fr)}
+  .sh{display:block}.sb{display:none}.two-c,.v-home .two-c,.rp2{grid-template-columns:minmax(0,1fr)}.staff{grid-template-columns:minmax(0,1fr);padding:14px 16px}.staff span{width:82px}
   .hd{background:var(--side);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;gap:10px;justify-content:flex-start;max-width:none;flex-wrap:wrap}.hd-t{flex:1}.hd h1{font-size:20px}.hd p{font-size:14px;color:#C4DCDD;margin:0}
   .hd-b,.hd-me{display:grid;place-items:center}.hd-b{width:44px;height:44px;margin:-4px -6px -4px -12px;border:0;background:none;color:#fff}.hd-me{order:0;width:44px;height:44px}.hd-b~.hd-me{display:none}
   .hd-r{order:3;flex-basis:100%;gap:8px}.hd-r .status{color:#BFE6D6;font-size:13px}.hd-r:not(:has(*:not(.status))){flex-basis:auto;order:0}
@@ -1559,6 +1563,9 @@ function growAll(){ document.querySelectorAll('#app textarea').forEach(grow); }
 let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(growAll, 120); });
 /* ================= KHUNG GIAO DIỆN =================
    Máy tính: cột điều hướng bên trái. Điện thoại: thanh tiêu đề ở trên, thanh điều hướng ở dưới. */
+/* máy tính: cửa sổ hẹp hơn 1707 điểm thì thu cả giao diện theo tỷ lệ, thấp nhất 75%; điện thoại giữ nguyên */
+function setZ(){ const w = window.innerWidth; document.documentElement.style.setProperty('--z', w < 900 ? 1 : Math.min(1, Math.max(.75, w / 1707)).toFixed(4)); }
+setZ(); window.addEventListener('resize', setZ);
 const PIC = {amb:'<rect x="4" y="15" width="25" height="19" rx="3" fill="#3B9693"></rect><path d="M29 20h7l7 8v6H29z" fill="#0B4A52"></path><path d="M32 23h3l4 5h-7z" fill="#CDE6E4"></path><rect x="13" y="10" width="7" height="5" rx="2" fill="#DE6647"></rect><path d="M16.5 19.5v9M12 24h9" stroke="#FFFFFF" stroke-width="3"></path><circle cx="13" cy="35" r="4.6" fill="#0B4A52"></circle><circle cx="13" cy="35" r="1.7" fill="#FFFFFF"></circle><circle cx="35" cy="35" r="4.6" fill="#0B4A52"></circle><circle cx="35" cy="35" r="1.7" fill="#FFFFFF"></circle>',icu:'<rect x="5" y="7" width="38" height="26" rx="5" fill="#0B4A52"></rect><path d="M10 21h7l3-7 5 13 3.5-8 1.5 2h8" fill="none" stroke="#FFC24D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path><rect x="21" y="33" width="6" height="5" fill="#3B9693"></rect><rect x="13" y="37" width="22" height="4.5" rx="2.2" fill="#3B9693"></rect>',doc:'<rect x="8" y="8" width="28" height="35" rx="5" fill="#3B9693"></rect><rect x="12" y="13" width="20" height="26" rx="2" fill="#FFFFFF"></rect><rect x="15" y="5" width="14" height="8" rx="3" fill="#0B4A52"></rect><path d="M14 22h4l2.5-4 3.5 8 2-4h4" fill="none" stroke="#DE6647" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M16 32h12" stroke="#CDE6E4" stroke-width="3" stroke-linecap="round"></path>',iv:'<path d="M20 9V4h8" fill="none" stroke="#0B4A52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><rect x="10" y="8" width="21" height="26" rx="6" fill="#CDE6E4"></rect><path d="M10 19h21v9a6 6 0 0 1-6 6h-9a6 6 0 0 1-6-6z" fill="#3B9693"></path><path d="M20.5 22v8M16.5 26h8" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"></path><path d="M20.5 34v4a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5V27" fill="none" stroke="#0B4A52" stroke-width="2.8" stroke-linecap="round"></path><path d="M36.5 14c3.5 4.5 5 7 5 9.5a5 5 0 0 1-10 0c0-2.5 1.5-5 5-9.5z" fill="#DE6647"></path>',rep:'<rect x="8" y="5" width="32" height="38" rx="6" fill="#CDE6E4"></rect><path d="M15 13h13" stroke="#0B4A52" stroke-width="3.2" stroke-linecap="round"></path><rect x="14" y="26" width="5.5" height="11" rx="1.5" fill="#3B9693"></rect><rect x="21.3" y="19" width="5.5" height="18" rx="1.5" fill="#0B4A52"></rect><rect x="28.6" y="23" width="5.5" height="14" rx="1.5" fill="#FFC24D"></rect>',xls:'<rect x="7" y="5" width="28" height="36" rx="5" fill="#1F7F5E"></rect><path d="M12 15h18M12 22h18M12 29h11M20 15v14" stroke="#FFFFFF" stroke-width="2.2"></path><circle cx="35" cy="34" r="9" fill="#FFC24D"></circle><path d="M35 39v-9M31.2 33.5L35 29.7l3.8 3.8" fill="none" stroke="#0B4A52" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>',new:'<circle cx="19" cy="15" r="8" fill="#FFC24D"></circle><path d="M4 41c0-9.5 6-15 15-15s15 5.5 15 15z" fill="#3B9693"></path><circle cx="36" cy="15" r="8" fill="#0B4A52"></circle><path d="M36 10.8v8.4M31.8 15h8.4" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"></path>',id:'<rect x="3" y="9" width="42" height="30" rx="6" fill="#3B9693"></rect><circle cx="15" cy="20" r="4.8" fill="#FFC24D"></circle><path d="M7.5 33c.5-5 3.5-7 7.5-7s7 2 7.5 7z" fill="#FFFFFF"></path><path d="M28 19h11M28 26h11M28 33h6" stroke="#CDE6E4" stroke-width="3" stroke-linecap="round"></path>',exam:'<path d="M10 6v10a9 9 0 0 0 18 0V6" fill="none" stroke="#0B4A52" stroke-width="4" stroke-linecap="round"></path><path d="M19 25v7a9 9 0 0 0 18 0v-4" fill="none" stroke="#3B9693" stroke-width="4" stroke-linecap="round"></path><circle cx="37" cy="22" r="6" fill="#DE6647"></circle><circle cx="37" cy="22" r="2.2" fill="#FFFFFF"></circle>',lung:'<path d="M20 15C11 17 5 27 5 36c0 5 4 6.5 8 5 5-1.5 7.5-3.5 7.5-8z" fill="#EB9179"></path><path d="M28 15c9 2 15 12 15 21 0 5-4 6.5-8 5-5-1.5-7.5-3.5-7.5-8z" fill="#DE6647"></path><path d="M24 5v13M24 18l-7 7M24 18l7 7" fill="none" stroke="#0B4A52" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"></path>',pill:'<g transform="rotate(-40 21 25)"><rect x="4" y="17" width="34" height="16" rx="8" fill="#3B9693"></rect><path d="M21 17h9a8 8 0 0 1 0 16h-9z" fill="#CDE6E4"></path></g><circle cx="37" cy="37" r="7.5" fill="#FFC24D"></circle><path d="M33 37h8" stroke="#0B4A52" stroke-width="2.4" stroke-linecap="round"></path>',talk:'<path d="M11 6h26a7 7 0 0 1 7 7v13a7 7 0 0 1-7 7H24L13 42v-9h-2a7 7 0 0 1-7-7V13a7 7 0 0 1 7-7z" fill="#3B9693"></path><path d="M13 15h22M13 23h14" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"></path>',eye:'<path d="M3 24C9 13 16 9 24 9s15 4 21 15c-6 11-13 15-21 15S9 35 3 24z" fill="#CDE6E4"></path><circle cx="24" cy="24" r="10" fill="#3B9693"></circle><circle cx="24" cy="24" r="4.6" fill="#0B4A52"></circle><circle cx="27" cy="20.5" r="2" fill="#FFFFFF"></circle>'};
 const pic = (n, s) => `<svg class="pic" width="${s || 44}" height="${s || 44}" viewBox="0 0 48 48" aria-hidden="true">${PIC[n] || ''}</svg>`;
 const LI = { home:'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z', stats:'M5 20V9M12 20V4M19 20v-8', bs:'M6 3.5h8.5L19 8v12.5H6zM9 12h7M9 16h5', dd:'M12 3.5c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM12 12v5M9.5 14.500h5',
@@ -1634,7 +1641,7 @@ function render(){
   const app = $('#app');
   app.innerHTML = view === 'edit' ? editHTML(cur) : view === 'stats' ? statsHTML() : view === 'cases' ? casesHTML() : view === 'report' ? reportHTML() : view === 'acc' ? accHTML() : mainHTML();
   if(view === 'edit'){ updateDerived(); growAll(); }
-  if(view === 'stats'){ updateStats(); growAll(); }
+  if(view === 'stats'){ updateStats(); fitStaff(); growAll(); }
   renderAudit();
 }
 function rerender(){
@@ -2195,8 +2202,11 @@ function deptCard(dept){
   return `<section class="card dept ${dept}"><div class="ch">${pic(cc ? 'amb' : 'icu', 46)}<h2>${cc ? 'Cấp cứu' : 'Hồi sức tích cực'}</h2><div class="scon" id="scon-${dept}"><span>Hiện còn</span><b class="v" id="con-${dept}"></b></div></div>
     ${cc ? g('Vào khoa', numF('cc','cu','Bệnh cũ','cu') + numF('cc','moi','Bệnh mới'), 2) + g('Rời khoa', numF('cc','rv','Ra viện') + numF('cc','ck','Chuyển khoa') + numF('cc','cv','Chuyển viện') + numF('cc','tron','Trốn viện') + numF('cc','tvn','Tử vong nội viện') + numF('cc','tvng','Tử vong ngoại viện'), 3)
       : g('Vào khoa', numF('hs','cu','Bệnh cũ','cu') + numF('hs','mcc','Từ Cấp cứu') + numF('hs','mkd','Khoa khác'), 3) + g('Rời khoa', numF('hs','rv','Ra viện') + numF('hs','ck','Chuyển khoa') + numF('hs','cv','Chuyển viện') + numF('hs','tv','Tử vong'), 2)}
-    <p class="conf" id="conf-${dept}"></p><div id="snote-${dept}"></div></section>`;
+    <p class="conf" id="conf-${dept}"></p><div id="snote-${dept}"></div>${cc ? `<div class="dtb"><div><h3>Điều trị trong ngày</h3><small>Bệnh mới trong kíp, không tính vào Hiện còn</small></div><div class="sf">${numF('dt', 'moi', 'Bệnh mới').replace(/<\/?label[^>]*>/g, '')}</div></div>` : ''}</section>`;
 }
+/* thành phần trực nhiều tên hơn bề rộng ô: đổi sang ô nhiều dòng để thấy đủ tên */
+function fitStaff(){ document.querySelectorAll('.staff input').forEach(x => { if(x.scrollWidth <= x.clientWidth + 1) return;
+  const t = document.createElement('textarea'); t.className = 'ag'; t.rows = 1; t.dataset.st = x.dataset.st; t.value = x.value; t.setAttribute('aria-label', x.previousElementSibling.textContent); x.replaceWith(t); }); }
 function statsHTML(){
   if(!SD) setSDquiet(reportDay());
   const nx = addDays(SD, 1), r = DB.daily[SD], st = (r && r.staff) || {};
@@ -2204,15 +2214,11 @@ function statsHTML(){
   return shell({ title:'Số liệu kíp trực', sub:`Từ 7:00 ${dowName(SD).toLowerCase()} ${fmtDM(SD)} đến 7:00 ${dowName(nx).toLowerCase()} ${fmtDM(nx)}<span id="ssub" hidden></span>`, back:'goMain',
     right:`${statusHTML()}<div class="dnav"><button type="button" data-act="sPrev" aria-label="Kíp trước">${li('left', 20, 2.4)}</button><input type="date" data-sd="main" value="${SD}" aria-label="Ngày kíp trực"><button type="button" data-act="sNext" aria-label="Kíp sau">${li('right', 20, 2.4)}</button></div>${SD !== reportDay() ? `<button type="button" class="b2" data-act="sToday">Kíp hiện tại</button>` : ''}${RP.btn()}<button type="button" class="b2" data-act="sPreview">Xem và in</button>`, body:`
     <datalist id="stNames">${names.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <section class="card staff" aria-label="Thành phần trực" style="--sc:${['bs','dd','hl'].map(k => `minmax(0,${Math.min(3.2, Math.max(1, String(st[k] || '').length / 16)).toFixed(2)}fr)`).join(' ')}"><h2>Thành phần trực</h2>${[['bs','Bác sĩ'],['dd','Điều dưỡng'],['hl','Hộ lý']].map(([k, l]) => `<label><span>${l}</span><input data-st="${k}" value="${esc(st[k])}" title="${esc(st[k])}" list="stNames" autocomplete="off" placeholder="Ghi tên"></label>`).join('')}</section>
     ${r ? '' : `<p class="hint nodata">Kíp ${fmtDM(SD)} chưa có số liệu. Gõ vào ô bất kỳ để bắt đầu.</p>`}
     ${RP.html()}
     <div class="two-c">${deptCard('cc')}${deptCard('hs')}</div>
     <div class="two-c lists"><div>${listBox('cc', 'er', ERF, 'Bệnh còn cấp cứu', 'er')}</div><div>${listBox('cc', 'cvl', CVF, 'Cấp cứu: bệnh chuyển viện', 'cvcc')}${listBox('cc', 'tronl', TRF, 'Bệnh trốn viện', 'tron')}${listBox('cc', 'tvl', TVF, 'Bệnh tử vong', 'tv')}${listBox('hs', 'cvl', CVF, 'Hồi sức: bệnh chuyển viện', 'cvhs')}</div></div>
-    <div class="two-c st2"><section class="card"><h2>Thành phần trực</h2><div class="grid stf">
-        <label class="f"><span>Bác sĩ trực</span><input data-st="bs" value="${esc(st.bs)}" list="stNames" autocomplete="off"></label>
-        <label class="f"><span>Điều dưỡng trực</span><input data-st="dd" value="${esc(st.dd)}" list="stNames" autocomplete="off"></label>
-        <label class="f"><span>Hộ lý</span><input data-st="hl" value="${esc(st.hl)}" list="stNames" autocomplete="off"></label></div></section>
-      <section class="card"><h2>Điều trị trong ngày</h2><div class="sg one">${numF('dt', 'moi', 'Bệnh mới')}</div></section></div>
     ${hsBox()}
     <section class="card opt"><button type="button" class="ch optb" data-act="optT" aria-expanded="${OPT}"><h2>Bảng tổng kết và tùy chọn in</h2><span>${OPT ? 'Thu gọn' : 'Mở ra'}</span>${li('down', 20, 2.4)}</button><div${OPT ? '' : ' hidden'}>
 <div class="cks">
@@ -3416,6 +3422,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const ds = e.target.dataset || {}; if(ds.sd || ds.so || ds.sp || ds.ss){ sChange(e.target); return; }
   if(ds.sk && /\.(cv|tron|tvn|tvng)$/.test(ds.sk)){ setTimeout(rerender, 0); return; }   /* mở / đóng dòng ghi tên theo số vừa nhập */
+  if(ds.st){ setTimeout(() => { if(view === 'stats') rerender(); }, 0); return; }
   if(ds.xl){ RPT.xp = e.target.value; xlReady().then(() => rerender()); return; }
   const el = e.target, k = el.dataset && el.dataset.k; if(!k || !cur) return;
   /* vừa ghi xong định danh BN hoặc ngày/kíp → dò lại BN tương ứng ở phiếu bên kia để lấy/đẩy số liệu dịch */
