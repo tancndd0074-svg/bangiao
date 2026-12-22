@@ -657,6 +657,8 @@ main{max-width:1560px;margin:0 auto;padding:18px 26px 84px;display:flex;flex-dir
 .lr,.lr.er,.lr.cvl,.lr.tronl,.lr.tvl{grid-template-columns:20px minmax(0,1fr) 66px 38px;gap:7px;border-top:1px solid var(--hl);padding:9px 0}
 .lr .f-dx,.lr.er .f-dx,.lr.cvl .f-dx,.lr.cvl .f-dest,.lr.cvl .f-why,.lr.tronl .f-dx,.lr.tronl .f-why,.lr.tvl .f-kind{grid-column:2/4}
 .lr .del,.lr.er .del,.lr.cvl .del,.lr.tronl .del,.lr.tvl .del{grid-row:1;grid-column:4}
+/* tên người bệnh: in hoa, đậm, lớn hơn chữ khác */
+.lr textarea.f-name{text-transform:uppercase;font-weight:700;font-size:17px;padding-top:8px;padding-bottom:8px}.lr textarea.f-name::placeholder{text-transform:none;font-weight:400;font-size:15px}.lr.auto .ro b{font-size:17px}.tp [data-k$=".name"][data-k^="patients."]:not([data-k*=".meds."]):not([data-k*=".infL."]){font-weight:700;font-size:16.5px}
 .lr .ln{padding-top:11px;font-size:14px}.lr .del{min-height:40px;padding:0;border:0}
 @container (min-width:760px){.lr.er,.lr.tronl{grid-template-columns:20px minmax(0,1.2fr) 66px minmax(0,2fr) 38px}.lr.er .f-dx{grid-column:4}.lr.er .del{grid-column:5}}
 .card .stf{grid-template-columns:repeat(3,minmax(0,1fr))}.st2{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}.sg.one{display:block}.st2 .card h2{margin-bottom:8px}.sg.one .sf{padding:0;background:none}.sg.one .sf>span{display:none}
@@ -763,7 +765,7 @@ body.au-dock main{margin-left:auto}
   .ph1 h2{font-size:20px}.pn{flex-basis:100%}.lvr{width:100%;align-items:stretch}.ph1 .seg{width:100%}.ph1 .seg button{flex:1;padding:5px 4px}.vi{flex-basis:70px}.two,.ev,.abr{grid-template-columns:minmax(0,1fr)}.vb{padding:13px 16px 16px}
   .todo .ck{min-width:0}.mlist{min-width:0;flex-basis:100%}.maps svg{width:min(148px,40vw)}.mi2{margin-left:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tube,.tube.dr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tube>b,.tube>b+.f,.tube .tst{grid-column:1/-1}.tube.dr .tst{grid-column:auto}
   .lbox:has(>.srcsel){grid-template-columns:minmax(0,1fr)}.xl select,.xl button{flex:1 1 44%}.xl select{flex-basis:100%}.au-btn,.au-panel{bottom:calc(80px + env(safe-area-inset-bottom));right:12px}.toast{bottom:96px}
-  input,textarea,select{font-size:16px!important}.vi input,.sf input{font-size:20px!important}
+  input,textarea,select{font-size:16px!important}.lr textarea.f-name{font-size:17px!important}.vi input,.sf input{font-size:20px!important}
 }
 @media (min-width:900px){.fb{display:none}}
 @media (prefers-reduced-motion:reduce){.tile .plus{transition:none}}
@@ -1885,7 +1887,7 @@ function listBox(dept, lk, fields, title, pk){
   const AU = dept === 'hs' && lk === 'cvl' ? autoCV(SD) : [];
   const L = sec(SD, dept)[lk] || [], n = L.length || (AU.length || !needRow(dept, lk) ? 0 : 1);
   let rows = AU.map((o, i) => { const a = o.auto, dis = a.locked ? ' disabled' : '';
-    return `<div class="lr ${lk} auto"><span class="ln">${i + 1}</span><span class="ro"><b>${esc(o.name) || '(chưa ghi tên)'}</b></span><span class="ro fa">${esc(o.age)}</span><span class="ro f-dx">${esc(o.dx)}</span>`
+    return `<div class="lr ${lk} auto"><span class="ln">${i + 1}</span><span class="ro"><b>${esc(upperName(o.name)) || '(chưa ghi tên)'}</b></span><span class="ro fa">${esc(o.age)}</span><span class="ro f-dx">${esc(o.dx)}</span>`
       + ['dest','why'].map(f => `<textarea class="ag f-${f}" rows="1" data-ov="${a.hid}.${a.j}.${f}" placeholder="${f === 'dest' ? 'Nơi chuyển đến' : 'Lý do chuyển'}" aria-label="${f === 'dest' ? 'Nơi chuyển đến' : 'Lý do chuyển'}"${dis}>${esc(o[f])}</textarea>`).join('')
       + `<span class="src del" title="Tự lấy từ phiếu bác sĩ${a.pd !== SD ? ' ngày ' + fmtDM(a.pd) + ' (giờ rời khoa thuộc kíp này)' : ''}${a.locked ? ' (phiếu đã ký khóa)' : ''}">BS${a.pd !== SD ? ' ' + fmtDM(a.pd) : ''}</span></div>`; }).join('');
   if(AU.length) rows += `<p class="hint" style="margin:4px 0 2px">Dòng nền xanh tự lấy từ phiếu bác sĩ kíp ${fmtDM(SD)}${AU.some(o => o.auto.locked) ? ' (phiếu đã ký khóa, không sửa được)' : ''}. Muốn bỏ hoặc đổi lý do, sửa trong phiếu bác sĩ.</p>`;
@@ -1895,7 +1897,7 @@ function listBox(dept, lk, fields, title, pk){
       ? `<div class="seg f-kind" role="group" aria-label="${l}">${TVK.map(([v, t]) => `<button type="button" data-act="sKind" data-l="${dept}.${lk}" data-i="${i}" data-v="${v}" class="${o.kind === v ? 'on' : ''}">${t}</button>`).join('')}</div>`
       : f === 'age'
       ? `<input class="fa" data-sl="${dept}.${lk}.${i}.${f}" value="${esc(o[f])}" placeholder="${l}" inputmode="numeric" autocomplete="off" aria-label="${l}">`
-      : `<textarea class="ag f-${f}" rows="1" data-sl="${dept}.${lk}.${i}.${f}" placeholder="${l}" aria-label="${l}">${esc(o[f])}</textarea>`).join('')}<button type="button" class="btn sm ghost del" data-act="sDelRow" data-l="${dept}.${lk}" data-i="${i}" aria-label="Xóa dòng ${i + 1}">✕</button></div>`;
+      : `<textarea class="ag f-${f}" rows="1" data-sl="${dept}.${lk}.${i}.${f}" placeholder="${l}" aria-label="${l}">${esc(f === 'name' ? upperName(o[f]) : o[f])}</textarea>`).join('')}<button type="button" class="btn sm ghost del" data-act="sDelRow" data-l="${dept}.${lk}" data-i="${i}" aria-label="Xóa dòng ${i + 1}">✕</button></div>`;
   }
   return `<div class="lbox l-${lk}${rows ? '' : ' none'}"><div class="lh"><b>${title}</b><span class="chip" id="chip-${dept}-${lk}"></span></div>${rows}
     <button type="button" class="btn add" data-act="sAddRow" data-l="${dept}.${lk}">+ Thêm bệnh nhân</button></div>`;
@@ -2125,7 +2127,7 @@ function body(){
   /* bệnh cũ */
   const cu = cuOf(K, 'cc').v, pd = fmtDM(addDays(K, -1)), left = R.old.filter(x => !x.v).length;
   h += `<h4>Bệnh cũ từ kíp ${pd} (${R.old.length})${left ? `: còn ${left} người chưa chọn` : ''}</h4>` + (R.old.length ? `<p class="hint">Chọn kết quả trong kíp ${fmtDM(K)}. Người “Vẫn còn cấp cứu” tự sang danh sách của kíp này.</p>` : `<p class="hint">Kíp ${pd} không còn người bệnh nào${DB.daily[addDays(K, -1)] ? '' : ' hoặc chưa nhập số liệu'}.</p>`)
-    + R.old.map((x, i) => `<label class="rp-o ${x.v ? '' : 'todo'}"><span><b>${x.name ? esc(x.name) : `Người thứ ${i + 1}, kíp ${pd} chưa ghi tên`}</b>${x.age ? ', ' + esc(x.age) + ' tuổi' : ''}${x.dx ? `<small>${esc(x.dx)}</small>` : ''}${x.fileOnly ? `<small class="ex">Có trong file, chưa có tên ở danh sách kíp ${pd}</small>` : ''}</span><select data-rp="old" data-id="${esc(x.id)}"><option value="">Chọn kết quả</option>${OUTS.map(([v, l]) => `<option value="${v}"${x.v === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
+    + R.old.map((x, i) => `<label class="rp-o ${x.v ? '' : 'todo'}"><span><b>${x.name ? esc(upperName(x.name)) : `Người thứ ${i + 1}, kíp ${pd} chưa ghi tên`}</b>${x.age ? ', ' + esc(x.age) + ' tuổi' : ''}${x.dx ? `<small>${esc(x.dx)}</small>` : ''}${x.fileOnly ? `<small class="ex">Có trong file, chưa có tên ở danh sách kíp ${pd}</small>` : ''}</span><select data-rp="old" data-id="${esc(x.id)}"><option value="">Chọn kết quả</option>${OUTS.map(([v, l]) => `<option value="${v}"${x.v === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
   if(R.old.length > cu) h += `<div class="rp-m warn">Bảng có ${R.old.length} người nhưng Hiện còn kíp ${pd} là ${cu}. Kiểm tra lại số liệu kíp ${pd} trước khi ghi.</div>`;
   /* câu hỏi */
   if(R.Q.length) h += `<h4>Cần hỏi lại</h4>` + R.Q.map(q => `<div class="rp-q ${A(q.k, q.id) ? '' : 'todo'}"><p>${q.t}</p><div class="row">${q.op.map(([v, l]) => `<button type="button" class="btn sm ${A(q.k, q.id) === v ? 'pri' : ''}" data-rp="ans" data-q="${esc(q.k)}" data-id="${esc(q.id)}" data-v="${v}" aria-pressed="${A(q.k, q.id) === v}">${esc(l)}</button>`).join('')}</div></div>`).join('');
@@ -2138,7 +2140,7 @@ function body(){
   if(R.odd.length) h += `<div class="rp-m">Có ${R.odd.length} lượt ghi khoa phòng khác Cấp cứu, vẫn được đếm: ${R.odd.map(o => esc(o.name) + ' (' + esc(o.dept.replace(/\s*-\s*$/, '')) + ')').join(', ')}.</div>`;
   /* tên */
   h += '<h4>Tên sẽ điền vào danh sách</h4>' + LST.map(([lk, l]) => { const f = R.F[lk];
-    return `<div class="rp-l"><b>${l}</b>${f.add.map(o => `<p><span class="plus">Thêm</span> ${esc(o.name)}, ${esc(o.age) || '…'} tuổi. <small>${esc(o.dx)}${lk === 'cvl' ? (o.dest ? '. Đến ' + esc(o.dest) : '. Nơi chuyển đến: cần ghi tay') : ''}</small></p>`).join('')}${f.fill.map(z => `<p><span class="plus">Bổ sung</span> ${esc(z.x.name)}: <small>${[z.p.age && 'tuổi ' + esc(z.p.age), z.p.dx && 'chẩn đoán ' + esc(z.p.dx), z.p.dest && 'nơi chuyển ' + esc(z.p.dest)].filter(Boolean).join('; ')}</small></p>`).join('')}${lk === 'er' && R.noName ? `<p class="ex">${R.noName} người vẫn còn nhưng chưa có tên, cần ghi tay.</p>` : ''}${f.same ? `<p><small>${f.same} người đã ghi đủ, giữ nguyên.</small></p>` : ''}${f.extra.length ? `<p class="ex">Đang có trong danh sách nhưng không có trong kết quả đếm: ${f.extra.map(esc).join(', ')}. Bộ đếm không tự xóa.</p>` : ''}${!f.add.length && !f.fill.length && !f.same && !f.extra.length ? '<p><small>Không có ai.</small></p>' : ''}</div>`; }).join('');
+    return `<div class="rp-l"><b>${l}</b>${f.add.map(o => `<p><span class="plus">Thêm</span> <b>${esc(upperName(o.name))}</b>, ${esc(o.age) || '…'} tuổi. <small>${esc(o.dx)}${lk === 'cvl' ? (o.dest ? '. Đến ' + esc(o.dest) : '. Nơi chuyển đến: cần ghi tay') : ''}</small></p>`).join('')}${f.fill.map(z => `<p><span class="plus">Bổ sung</span> <b>${esc(upperName(z.x.name))}</b>: <small>${[z.p.age && 'tuổi ' + esc(z.p.age), z.p.dx && 'chẩn đoán ' + esc(z.p.dx), z.p.dest && 'nơi chuyển ' + esc(z.p.dest)].filter(Boolean).join('; ')}</small></p>`).join('')}${lk === 'er' && R.noName ? `<p class="ex">${R.noName} người vẫn còn nhưng chưa có tên, cần ghi tay.</p>` : ''}${f.same ? `<p><small>${f.same} người đã ghi đủ, giữ nguyên.</small></p>` : ''}${f.extra.length ? `<p class="ex">Đang có trong danh sách nhưng không có trong kết quả đếm: ${f.extra.map(esc).join(', ')}. Bộ đếm không tự xóa.</p>` : ''}${!f.add.length && !f.fill.length && !f.same && !f.extra.length ? '<p><small>Không có ai.</small></p>' : ''}</div>`; }).join('');
   const nN = FLD.filter(([k]) => willSet(R, k)).length, nL = LST.reduce((s, [lk]) => s + R.F[lk].add.length + R.F[lk].fill.length, 0), no = R.wait || !(nN + nL);
   const d1 = R.old.length - cu, off = FLD.filter(([k]) => R.N[k] !== cur(k) && !willSet(R, k)).map(x => x[1]);
   if(!R.wait && R.nCon !== after) h += `<div class="rp-m bad">Nếu ghi bây giờ, Hiện còn sẽ là ${after}, trong khi đếm được ${R.nCon} người.${d1 ? `<br>Bệnh cũ đang lệch: bảng có ${R.old.length} người, Hiện còn kíp ${pd} là ${cu}. Mở kíp ${pd} để sửa số hoặc danh sách tên.` : ''}${off.length ? `<br>Ô chưa lấy số vừa đếm: ${off.join(', ')}.` : ''}</div>${d1 ? `<div class="row" style="margin-top:7px"><button type="button" class="btn" data-rp="day" data-v="${addDays(K, -1)}">Mở kíp ${pd} để kiểm tra</button></div>` : ''}`;
@@ -2168,7 +2170,7 @@ async function write(){
   const c = await choose(`Ghi vào số liệu kíp ${fmtDM(K)}?\n${ks.map(([k, l]) => `${l}: ${cur(k)} → ${R.N[k]}`).join('\n')}${nL ? `\nĐiền ${nL} dòng tên.` : ''}`, ['Ghi vào số liệu', 'Hủy']); if(c !== 0 || SD !== K) return;
   const had = !!DB.daily[K], r = recOf(K, true), before = JSON.stringify(r.cc);
   ks.forEach(([k]) => { r.cc[k] = String(R.N[k]); });
-  LST.forEach(([lk]) => { const f = R.F[lk]; f.fill.forEach(z => Object.assign(z.x, z.p)); if(f.add.length) r.cc[lk] = (r.cc[lk] || []).filter(rowFilled).concat(f.add.map(o => Object.assign({ name:o.name, age:o.age, dx:o.dx }, lk === 'cvl' ? { dest:o.dest || '', why:'' } : lk === 'tronl' ? { why:'' } : {}))); });
+  LST.forEach(([lk]) => { const f = R.F[lk]; f.fill.forEach(z => Object.assign(z.x, z.p)); if(f.add.length) r.cc[lk] = (r.cc[lk] || []).filter(rowFilled).concat(f.add.map(o => Object.assign({ name:upperName(o.name), age:o.age, dx:o.dx }, lk === 'cvl' ? { dest:o.dest || '', why:'' } : lk === 'tronl' ? { why:'' } : {}))); });
   r.cc.cuKq = R.old.map(x => ({ k:x.id, v:x.v }));   /* nhớ kết quả bệnh cũ đã chọn, mở lại không phải chọn từ đầu */
   r.updated = Date.now(); S.undo = { d:K, before, after:JSON.stringify(r.cc), had }; save(); rerender(); toast('Đã ghi số liệu kíp ' + fmtDM(K));
 }
@@ -2398,7 +2400,7 @@ function sChange(el){
 function listTable(L, fields, withDate){
   if(!L.length) return `<div class="em">Không có</div>`;
   return `<table class="pt"><tr><th style="width:4%">TT</th>${withDate ? '<th style="width:9%">Ngày</th>' : ''}${fields.map(([f, l]) => `<th${f === 'age' ? ' style="width:7%"' : ''}>${l}</th>`).join('')}</tr>
-    ${L.map((x, i) => `<tr><td>${i + 1}</td>${withDate ? `<td>${fmtDM(x.date)}</td>` : ''}${fields.map(([f]) => `<td>${esc(x[f])}</td>`).join('')}</tr>`).join('')}</table>`;
+    ${L.map((x, i) => `<tr><td>${i + 1}</td>${withDate ? `<td>${fmtDM(x.date)}</td>` : ''}${fields.map(([f]) => `<td>${esc(f === 'name' ? upperName(x[f]) : x[f])}</td>`).join('')}</tr>`).join('')}</table>`;
 }
 /* khoảng ngày của các danh sách in kèm: nếu có in dòng tổng kết thì lấy cả khoảng tổng kết (đợt > tuần > 2 ngày) */
 function printSpan(){ const rows = statRows(), sel = k => rows.find(r => r.key === k && ['cc','hs','dt'].some(d => SP[d][k]));
@@ -2409,7 +2411,7 @@ function periodList(dept, lk, dates){ return [...new Set(dates)].sort().filter(d
 function ccListPrint(lk, title, F, totOf, splitOf){
   const rw = printSpan(), day = rw.key === 'day', L = periodList('cc', lk, rw.dates), o = agg('cc', rw.dates), tot = o ? totOf(o) : 0;
   if(!L.length && !tot) return '';
-  const cellOf = (x, f) => f === 'name' ? `<td>${day ? '' : `<span class="tg">${fmtDM(x.date)}</span>`}${esc(x.name)}</td>` : f === 'kind' ? `<td>${esc(kindName(x.kind))}</td>` : `<td>${esc(x[f])}</td>`;
+  const cellOf = (x, f) => f === 'name' ? `<td>${day ? '' : `<span class="tg">${fmtDM(x.date)}</span>`}${esc(upperName(x.name))}</td>` : f === 'kind' ? `<td>${esc(kindName(x.kind))}</td>` : `<td>${esc(x[f])}</td>`;
   const table = !L.length ? `<div class="em">Chưa ghi danh sách</div>` : `<table class="pt"><tr><th style="width:4%">TT</th>${F.map(([f, l]) => `<th${f === 'age' ? ' style="width:7%"' : f === 'name' ? ' style="width:26%"' : f === 'kind' ? ' style="width:18%"' : ''}>${l}</th>`).join('')}</tr>
     ${L.map((x, i) => `<tr><td>${i + 1}</td>${F.map(([f]) => cellOf(x, f)).join('')}</tr>`).join('')}</table>`;
   return `<div class="iisec"><h4>❖ ${title}${day ? '' : ` – ${rw.label.toLowerCase()} (${rw.sub})`}: ${L.length} BN${splitOf ? splitOf(L) : ''}${tot !== L.length ? ` <span class="k">(bảng số liệu ghi ${tot} BN)</span>` : ''}</h4>${table}</div>`;
@@ -2424,7 +2426,7 @@ function cvPrint(){
   const tot = ['cc','hs'].reduce((s, d) => { const o = agg(d, rw.dates); return s + (o ? o.cv : 0); }, 0);
   /* ngày kíp và khoa ghi nhỏ phía trên tên BN (một kíp thì chỉ ghi khoa) */
   const table = !L.length ? `<div class="em">Không có</div>` : `<table class="pt"><tr><th style="width:4%">TT</th>${CVF.map(([f, l]) => `<th${f === 'age' ? ' style="width:7%"' : f === 'name' ? ' style="width:22%"' : ''}>${l}</th>`).join('')}</tr>
-    ${L.map((x, i) => `<tr><td>${i + 1}</td>${CVF.map(([f]) => f === 'name' ? `<td><span class="tg">${day ? '' : fmtDM(x.date) + ' – '}${esc(x.khoa)}</span>${esc(x.name)}</td>` : `<td>${esc(x[f])}</td>`).join('')}</tr>`).join('')}</table>`;
+    ${L.map((x, i) => `<tr><td>${i + 1}</td>${CVF.map(([f]) => f === 'name' ? `<td><span class="tg">${day ? '' : fmtDM(x.date) + ' – '}${esc(x.khoa)}</span>${esc(upperName(x.name))}</td>` : `<td>${esc(x[f])}</td>`).join('')}</tr>`).join('')}</table>`;
   return `<div class="iisec"><h4>❖ Bệnh chuyển viện${day ? '' : ` – ${rw.label.toLowerCase()} (${rw.sub})`}: ${L.length} BN${tot !== L.length ? ` <span class="k">(bảng số liệu ghi ${tot} BN)</span>` : ''}</h4>${table}</div>`;
 }
 function hsPrint(suf){
@@ -3192,7 +3194,7 @@ const isNameField = el => { const d = el.dataset || {}; return (d.k && NAME_K.te
 document.addEventListener('focusout', e => {
   const el = e.target;
   if(!el || el.disabled || el.readOnly || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || !isNameField(el)) return;
-  const v = PT_NAME_K.test(el.dataset.k || '') ? upperName(el.value) : nameCase(el.value); if(v === el.value) return;
+  const v = PT_NAME_K.test(el.dataset.k || '') || /\.name$/.test(el.dataset.sl || '') ? upperName(el.value) : nameCase(el.value); if(v === el.value) return;
   el.value = v; if(el.tagName === 'TEXTAREA') grow(el);
   el.dispatchEvent(new Event('input', { bubbles:true }));   /* lưu và đồng bộ như khi gõ */
 }, true);
