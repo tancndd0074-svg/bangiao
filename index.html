@@ -1143,6 +1143,44 @@ function nextShift(h, date){
   n.carried = true; n.out = []; n.gone = [];
   return n;
 }
+/* ---- mỗi kíp chỉ một phiếu bác sĩ và một phiếu điều dưỡng ----
+   Tìm phiếu đã có của kíp: xem trên máy trước, chưa thấy thì hỏi lại máy chủ (người khác có thể vừa lập). */
+async function takenBy(part, date, except){
+  const find = () => DB.handovers.filter(x => x.part === part && x.date === date && x.id !== except).sort((a, b) => b.patients.length - a.patients.length || (a.created||0) - (b.created||0))[0] || null;
+  let x = find(); if(x || !Sync.ready || !window.Cloud) return x;
+  try {
+    const docs = await Promise.race([Cloud.fetch('h', date, addDays(date, 1)), new Promise((_, no) => setTimeout(() => no(new Error('cham')), 4000))]);
+    applyRemote('h', docs.filter(d => !DB.handovers.some(h => h.id === d.id)));
+  } catch(e){}   /* mất mạng: chỉ xem được trên máy, nếu trùng thì khung nhắc lỗi sẽ báo khi có mạng lại */
+  return find();
+}
+/* đã có phiếu: chỉ cho mở phiếu đó, không lập thêm. Trả về true nếu bị chặn */
+async function blockDup(part, date, except){
+  const x = await takenBy(part, date, except); if(!x) return false;
+  const c = await choose(`Kíp ${fmtD(date)} đã có phiếu ${partName(part)}${x.giver ? ' của ' + x.giver : ''} (${x.patients.length} BN).\n\nMỗi kíp chỉ có một phiếu ${partName(part)}. Mở phiếu đã có để ghi tiếp; nhiều người cùng ghi được trên phiếu đó.`, ['Mở phiếu đã có', 'Đóng']);
+  if(c === 0) openH(x.id);
+  return true;
+}
+let making = false;   /* chống bấm hai lần liền khi đang hỏi máy chủ */
+async function makeNext(src){
+  if(making || !src) return; making = true;
+  try {
+    const d1 = addDays(src.date || reportDay(), 1), rd = reportDay(), day = d1 > rd ? d1 : rd;
+    if(await blockDup(src.part, day)) return;
+    const n = nextShift(src, day); DB.handovers.push(n); persistNow(); openH(n.id); toast('Đã tạo phiếu kíp sau, mang theo ' + n.patients.length + ' BN');
+  } finally { making = false; }
+}
+/* đổi ngày của phiếu sang kíp đã có phiếu cùng loại: trả lại ngày cũ */
+let dateWas = null;
+document.addEventListener('focusin', e => { if(e.target.dataset && e.target.dataset.k === 'date' && cur) dateWas = { id:cur.id, date:cur.date }; });
+async function dateChanged(){
+  const h = cur, was = dateWas && dateWas.id === h.id ? dateWas.date : ''; if(!h.date || h.date === was){ resync(); return; }
+  const day = h.date, x = await takenBy(h.part, day, h.id);
+  if(!x || h.date !== day){ if(cur === h){ if(h.date === day) dateWas = { id:h.id, date:day }; resync(); } return; }
+  h.date = was || reportDay(); h.updated = Date.now(); save(); if(cur === h) rerender();
+  const c = await choose(`Không đổi được ngày: kíp ${fmtD(day)} đã có phiếu ${partName(h.part)} (${x.patients.length} BN).\nPhiếu này giữ ngày ${fmtD(h.date)}.`, ['Đã hiểu', 'Mở phiếu ngày ' + fmtDM(day)]);
+  if(c === 1) openH(x.id);
+}
 /* Nhận diện cùng một người bệnh / đợt bệnh: ưu tiên mã bệnh án; nếu thiếu thì dùng giường + họ tên */
 const normT = x => String(x || '').trim().toLowerCase().replace(/\s+/g, ' ');
 /* số giường một chữ số thì thêm 0 phía trước (5 → 05; 05, 10, 1A giữ nguyên) cho dễ sắp xếp, dễ nhìn */
@@ -2883,8 +2921,8 @@ function auditH(h){
       add('warn', `Phiếu này chép từ phiếu ngày ${fmtDM(src)}`, `${has ? `Phiếu ${partName(h.part)} ngày ${fmtDM(y)} có nhưng không được dùng để chép` : `Không có phiếu ${partName(h.part)} ngày ${fmtDM(y)}`}, nên danh sách BN có thể còn BN đã rời khoa hoặc thiếu BN mới. Đối chiếu với phiếu ${partName(h.part === 'bs' ? 'dd' : 'bs')} kíp trước.`,
         [['Đã đối chiếu, bỏ qua', () => auSkip(h, 'gap:' + src)]], 'gap:' + src); } }
   /* 8. nhiều phiếu cùng loại trong một kíp */
-  const same = DB.handovers.filter(x => x.part === h.part && x.date === D).length;
-  if(same > 1) add('warn', `Kíp ${fmtDM(D)} có ${same} phiếu ${partName(h.part)}`, 'Phiếu không ghép cặp được với phiếu bên kia và số liệu chỉ lấy một phiếu. Xóa phiếu lập nhầm.', [['Xem danh sách phiếu', () => goHome()]]);
+  const same = DB.handovers.filter(x => x.part === h.part && x.date === D).length, other = DB.handovers.find(x => x.part === h.part && x.date === D && x !== h);
+  if(same > 1) add('bad', `Kíp ${fmtDM(D)} có ${same} phiếu ${partName(h.part)}`, `Phiếu không ghép cặp được với phiếu bên kia và số liệu chỉ lấy một phiếu. Phiếu này có ${h.patients.length} BN${other ? `, phiếu kia có ${other.patients.length} BN` : ''}. So hai phiếu, giữ phiếu đúng và xóa phiếu lập nhầm.`, [['Mở phiếu kia', () => openH(other.id)], ['Xem danh sách phiếu', () => goHome()]]);
   /* 9. thiếu thông tin giúp nhận diện BN */
   const noM = pts.filter(p => !normT(p.mrn));
   if(noM.length) add('info', `${noM.length} BN chưa có mã bệnh án`, `${bedList(noM)}. Mã bệnh án giúp công cụ nhận đúng BN giữa các phiếu (ghép cặp bác sĩ – điều dưỡng, chép sang kíp sau).`, [goP(noM[0])]);
@@ -3022,7 +3060,7 @@ document.addEventListener('change', e => {
   /* vừa ghi xong định danh BN hoặc ngày/kíp → dò lại BN tương ứng ở phiếu bên kia để lấy/đẩy số liệu dịch */
   const im = k.match(/^patients\.(\d+)\.(bed|mrn|name)$/);
   if(im){ if(im[2] === 'bed'){ const v = padBed(el.value); if(v !== el.value){ el.value = v; setP(cur, k, v); pushShared(cur, +im[1], 'bed', v); touched(); } } resync(); return; }
-  if(k === 'date'){ resync(); return; }
+  if(k === 'date'){ dateChanged(); return; }
   /* bỏ chọn cả nhóm thuốc thì bỏ luôn các thuốc con (giữ số đã ghi để lỡ tay thì tích lại là còn) */
   const mg = k.match(/^(patients\.\d+\.meds)\.(vpOn|hrOn)$/);
   if(mg && el.type === 'checkbox'){
@@ -3081,21 +3119,22 @@ document.addEventListener('click', e => {
     filter(){ filter = b.dataset.v; render(); },
     async new(){
       const part = b.dataset.part, src = latestOf(part), day = reportDay(); let h;
-      /* mỗi kíp (ngày) chỉ cần một phiếu mỗi loại: đã có thì hỏi mở phiếu đó */
-      const ex = DB.handovers.filter(x => x.part === part && x.date === day).sort((a, b) => (b.updated||0) - (a.updated||0))[0];
-      if(ex){ const c0 = await choose(`Kíp ${fmtD(day)} đã có phiếu ${partName(part)} (${ex.patients.length} BN). Mở phiếu đó?`, ['Mở phiếu đã có', 'Vẫn lập phiếu mới']);
-        if(c0 < 0) return; if(c0 === 0){ openH(ex.id); return; } }
+      if(making) return; making = true;
+      try {
+      if(await blockDup(part, day)) return;
       const tw = DB.handovers.filter(x => x.part !== part && x.date === day);
       const twN = tw.length ? `\n\nKíp này đã có phiếu ${partName(tw[0].part)}: danh sách bệnh nhân sẽ tự đồng bộ với phiếu đó.` : '';
       if(src){
         const c = await choose(`Phiếu ${partName(part)} gần nhất: ${srcLabel(src)} · ${src.patients.length} BN.\nLấy thông tin bệnh nhân từ phiếu đó sang phiếu mới?${twN}`, ['Lấy thông tin cũ', 'Phiếu trống']);
         if(c < 0) return;
+        if(await blockDup(part, day)) return;   /* người khác vừa lập trong lúc đang chọn */
         h = c === 0 ? nextShift(src, day) : newHandover(part);
       } else h = newHandover(part);
       DB.handovers.push(h); persistNow(); openH(h.id);
       if(h.patients.length) toast(`Đã chép ${h.patients.length} BN từ phiếu ${srcLabel(src)}`);
+      } finally { making = false; }
     },
-    nextCur(){ const n = nextShift(cur); DB.handovers.push(n); persistNow(); openH(n.id); toast('Đã tạo phiếu kíp sau, mang theo ' + n.patients.length + ' BN'); },
+    nextCur(){ makeNext(cur); },
     pullAll(){
       const src = earlierOf(cur)[0]; if(!src){ toast('Không có phiếu cũ'); return; }
       const add = src.patients.filter(q => !cur.patients.some(p => samePatient(p, q)));
@@ -3117,7 +3156,7 @@ document.addEventListener('click', e => {
       linkRoster(cur); touched(); rerender();
     },
     open(){ openH(b.dataset.id); },
-    next(){ const src = DB.handovers.find(x => x.id === b.dataset.id); const n = nextShift(src); DB.handovers.push(n); persistNow(); openH(n.id); toast('Đã tạo phiếu kíp sau, mang theo ' + n.patients.length + ' BN'); },
+    next(){ makeNext(DB.handovers.find(x => x.id === b.dataset.id)); },
     async del(){ const h = DB.handovers.find(x => x.id === b.dataset.id); if(await ask(`Xóa phiếu ${partName(h.part)} ngày ${fmtD(h.date)}? Không khôi phục được.`, 'Xóa')){ DB.handovers = DB.handovers.filter(x => x !== h); persistNow(); render(); } },
     async delCur(){
       const h = cur, n = h.patients.length;
