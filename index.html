@@ -440,6 +440,24 @@ table.at td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:t
 .older{width:100%;justify-content:center;margin-top:8px}
 #print{display:none}
 /* ===== PRINT ===== */
+/* bộ đếm từ báo cáo số liệu */
+.rp-bar{margin:0 0 10px}.rp-bar .btn{min-height:42px;padding:8px 16px;font-size:14.5px}
+.rp{border:1.5px solid var(--pri);border-radius:12px;padding:12px;margin:0 0 14px;background:var(--card)}
+.rp h3{margin:0 0 4px;font-size:16.5px;color:var(--pri)}.rp h4{margin:16px 0 6px;font-size:14.5px}
+.rp-file{display:block;position:relative;border:1.5px dashed var(--line);border-radius:10px;background:var(--card2);padding:11px 12px;margin:8px 0;cursor:pointer}
+.rp-file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.rp-file:focus-within{outline:3px solid var(--pri2);outline-offset:2px}
+.rp-file span{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.rp-m{border-radius:9px;padding:8px 11px;margin-top:8px;font-size:13.5px;background:var(--soft);overflow-wrap:anywhere}
+.rp-m.ok{background:var(--pri-soft)}.rp-m.bad{background:var(--red-soft);color:var(--red);font-weight:600}.rp-m.warn{background:var(--amb-soft)}
+.rp-q{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-top:7px}.rp-q.todo{background:var(--amb-soft)}.rp-q p{margin:0 0 7px;font-size:14px}.rp-q .btn.sm{min-height:38px;padding:6px 12px;font-size:13.5px}
+.rp-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.rp-t th,.rp-t td{border:1px solid var(--line);padding:7px 6px;text-align:center;font-size:14px}
+.rp-t th{background:var(--soft);font-size:13px}.rp-t th:first-child,.rp-t td:first-child{text-align:left}.rp-t td b{font-size:16px}.rp-t small{display:block;font-size:12.5px;color:var(--muted)}.rp-t small b{font-size:14px;color:var(--ink)}
+.rp-t tr.df td{background:var(--amb-soft)}.rp-t tr.tot td{font-weight:650;border-top:2px solid var(--pri)}.rp-t input{width:24px;height:24px;accent-color:var(--pri)}
+.rp-l{border-top:1px solid var(--line);padding:8px 0}.rp-l p{margin:4px 0 0;font-size:14px}.rp-l small{color:var(--muted);font-size:13px}.rp-l .plus{font-weight:700;color:var(--pri)}.rp-l .ex{color:var(--amb)}
+.rp-go{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px}.rp-go .btn{min-height:44px;padding:9px 16px}
+.rp-o{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-top:6px;font-size:14px}.rp-o.todo{background:var(--amb-soft)}
+.rp-o>span{flex:1 1 190px;min-width:0;overflow-wrap:anywhere}.rp-o small{display:block;font-size:13px;color:var(--muted)}.rp-o small.ex{color:var(--amb)}.rp-o select{flex:0 1 200px;min-height:42px;font-size:15px}
+@media(max-width:560px){.rp-o select{flex:1 1 100%}}
 @media print{
   @page{size:A4;margin:9mm 9mm 10mm}
   body{background:#fff;color:#000;padding:0;font-size:9.4pt}
@@ -1603,6 +1621,267 @@ function hsBox(){
     ${src ? `<p class="hint" style="margin:6px 0 8px">Đang lấy từ phiếu BS ${esc(srcLabel(src))}. Dấu hiệu sinh tồn sửa được ngay tại đây và lưu thẳng vào phiếu bác sĩ (phiếu đã ký khóa thì không sửa được); các mục khác sửa trong phiếu bác sĩ. Ô để trống sẽ in ra dòng chấm để ghi tay.</p>` : `<div class="empty" style="padding:12px">${chosen === 'none' ? 'Không lấy danh sách bệnh nhân.' : `Chưa có phiếu bác sĩ ngày ${fmtDM(SD)}. Lập phiếu ở mục 2, hoặc chọn một phiếu khác ở trên.`}</div>`}
     ${cards}</div>`;
 }
+/* ================= BỘ ĐẾM TỪ BÁO CÁO SỐ LIỆU (Cấp cứu) =================
+   Đọc file PDF "Danh sách chi tiết người bệnh xuất khoa" (KHTH_16) ngay trên máy, không gửi file đi đâu.
+   Mỗi hồ sơ (số vào viện) là một lượt. Kíp = 7:00 → trước 7:00 hôm sau.
+   Bệnh cũ (= Hiện còn của kíp trước) do nhân viên chọn kết quả, cộng chung vào các ô của kíp này. */
+const RP = (() => {
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+const nod = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+const nMrn = s => nod(s).replace(/[^a-z0-9]/g, '');
+const p2 = n => String(n).padStart(2, '0');
+const fTS = ms => { const d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1); };
+const near = (a, tol) => { const o = []; [...a].sort((x, y) => x - y).forEach(v => { const l = o[o.length - 1]; if (l && v - l.m <= tol) { l.n++; l.m += (v - l.m) / l.n; } else o.push({ m:v, n:1 }); }); return o.map(x => x.m); };
+function joinCell(its) {   /* ghép các mẩu chữ trong một ô, theo dòng rồi theo trái → phải */
+  const L = []; its.slice().sort((a, b) => a.y - b.y).forEach(i => { const l = L.find(l => Math.abs(l.y - i.y) < i.h * .5); l ? l.a.push(i) : L.push({ y:i.y, a:[i] }); });
+  return L.map(l => { let s = '', e = null; l.a.sort((a, b) => a.x - b.x).forEach(i => { if (e != null && i.x - e > i.h * .15) s += ' '; s += i.s; e = i.x + i.w; }); return s; }).join(' ').replace(/\s+/g, ' ').trim();
+}
+async function pageData(page) {
+  const vp = page.getViewport({ scale:1 }), U = pdfjsLib.Util, O = pdfjsLib.OPS, T = [], V = [], H = [];
+  const tc = await page.getTextContent({ disableCombineTextItems:true });
+  tc.items.forEach(i => { if (!i.str || !i.str.trim()) return; const t = U.transform(vp.transform, i.transform), h = Math.hypot(t[2], t[3]) || 10;
+    const lead = i.str.length - i.str.trimStart().length, cw = i.width / i.str.length; T.push({ s:i.str.normalize('NFC').trim(), x:t[4] + lead * cw, y:t[5], w:cw * i.str.trim().length, h }); });
+  const ol = await page.getOperatorList(); let m = vp.transform.slice(), st = [], pend = [];
+  const seg = (x1, y1, x2, y2) => { const a = U.applyTransform([x1, y1], m), b = U.applyTransform([x2, y2], m); pend.push([a[0], a[1], b[0], b[1]]); };
+  const commit = () => { pend.forEach(([a, b, c, d]) => { if (Math.abs(a - c) < 1 && Math.abs(b - d) > 5) V.push({ x:(a + c) / 2, a:Math.min(b, d), b:Math.max(b, d) }); else if (Math.abs(b - d) < 1 && Math.abs(a - c) > 5) H.push({ y:(b + d) / 2, a:Math.min(a, c), b:Math.max(a, c) }); }); pend = []; };
+  const PAINT = [O.stroke, O.closeStroke, O.fill, O.eoFill, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke];
+  ol.fnArray.forEach((f, k) => { const A = ol.argsArray[k];
+    if (f === O.save) st.push(m.slice()); else if (f === O.restore) m = st.pop() || m; else if (f === O.transform) m = U.transform(m, A);
+    else if (f === O.paintFormXObjectBegin) { st.push(m.slice()); if (A && A[0]) m = U.transform(m, A[0]); } else if (f === O.paintFormXObjectEnd) m = st.pop() || m;
+    else if (f === O.constructPath) { const [ops, c] = A; let j = 0, x = 0, y = 0;
+      ops.forEach(o => { if (o === O.moveTo) { x = c[j++]; y = c[j++]; } else if (o === O.lineTo) { const X = c[j++], Y = c[j++]; seg(x, y, X, Y); x = X; y = Y; }
+        else if (o === O.rectangle) { const X = c[j++], Y = c[j++], w = c[j++], h = c[j++]; if (Math.abs(w) < 2.5) seg(X + w / 2, Y, X + w / 2, Y + h); else if (Math.abs(h) < 2.5) seg(X, Y + h / 2, X + w, Y + h / 2); else { seg(X, Y, X + w, Y); seg(X, Y + h, X + w, Y + h); seg(X, Y, X, Y + h); seg(X + w, Y, X + w, Y + h); } }
+        else if (o === O.curveTo) { j += 4; x = c[j++]; y = c[j++]; } else if (o === O.curveTo2 || o === O.curveTo3) { j += 2; x = c[j++]; y = c[j++]; } }); }
+    else if (PAINT.includes(f)) commit(); else if (f === O.endPath) pend = []; });
+  return { T, V, H };
+}
+/* Vai trò của cột, đoán theo tên cột */
+const ROLES = [['', 'Bỏ qua'], ['mrn', 'Mã bệnh án'], ['name', 'Họ tên'], ['age', 'Tuổi / năm sinh'], ['out', 'Ngày giờ ra'], ['outT', 'Giờ ra (cột riêng)'], ['status', 'Tình trạng ra viện'], ['result', 'Kết quả điều trị'], ['dest', 'Nơi chuyển đến'], ['dept', 'Khoa'], ['sv', 'Số vào viện (mỗi lượt)'], ['bed', 'Giường'], ['dx', 'Chẩn đoán'], ['tin', 'Ngày giờ vào']];
+function roleOf(h) {
+  const t = nod(h).replace(/[.:()]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || t.length > 60) return '';
+  const R = [['', /^(stt|tt|so tt|so thu tu)$/], ['', /bac si|dieu duong|nguoi (lap|nhap)|bhyt|the bao/], ['result', /ket qua/], ['dest', /noi chuyen|chuyen den|chuyen toi|noi den/],
+    ['status', /tinh trang|tinh hinh|hinh thuc|loai ra|loai xuat|ly do (ra|xuat)|xu tri|huong giai quyet|trang thai/],
+    ['mrn', /^(ma|so) ?(ba|benh an|ho so|hs|hsba|vao vien|luu tru|nhap vien|dieu tri|dot|y te|bn|benh nhan|nguoi benh)\b|benh an/],
+    ['dept', /^ten khoa/], ['', /^ten (xa|quan|huyen|tt|tinh|nghe)/], ['name', /ho (va )?ten|^ten( |$)|^(nguoi benh|benh nhan)$/], ['age', /tuoi|nam sinh|ngay sinh|^ns$/], ['outT', /^gio (ra|xuat)( vien| khoa)?$/],
+    ['out', /(ngay|gio|thoi gian|thoi diem|tg).*(ra|xuat)\b|^(ra|xuat) vien$/], ['tin', /(ngay|gio|thoi gian|tg).*(vao|nhap)|^(vao|nhap) vien$/],
+    ['bed', /giuong|buong/], ['dx', /chan doan|icd|^benh$/], ['dept', /khoa|phong/]];
+  for (const [r, re] of R) if (re.test(t)) return r; return '';
+}
+function guessRoles(head) {
+  const o = head.map(roleOf), seen = {};
+  /* có cả mã BA lẫn mã người bệnh: ưu tiên mã BA, vì mỗi đợt nằm viện có một mã */
+  const ms = head.map((h, i) => i).filter(i => o[i] === 'mrn'); if (ms.length > 1) { const rank = i => /benh an|\bba\b|vao vien|nhap vien/.test(nod(head[i])) ? 0 : /ho so|hsba/.test(nod(head[i])) ? 1 : 2; ms.sort((a, b) => rank(a) - rank(b)).slice(1).forEach(i => o[i] = /vao vien|nhap vien/.test(nod(head[i])) ? 'sv' : ''); }
+  o.forEach((r, i) => { if (!r) return; if (seen[r]) o[i] = r === 'status' && !o.includes('result') ? 'result' : ''; seen[r] = 1; }); return o;
+}
+/* số vai trò nhận ra trong một dòng; dòng có mã số, ngày giờ là dòng người bệnh, không phải tiêu đề */
+const nRoles = c => c.some(x => /\d{4,}/.test(x)) ? 0 : new Set(c.map(roleOf).filter(Boolean)).size;
+function gridRuled({ T, V, H }) {
+  const xs = near(V.map(v => v.x), 2.5), ys = near(H.map(h => h.y), 2.5); if (xs.length < 4 || ys.length < 2) return null;
+  const at = (a, v) => { for (let i = 0; i < a.length - 1; i++) if (v >= a[i] - .5 && v < a[i + 1]) return i; return -1; };
+  const C = ys.slice(1).map(() => xs.slice(1).map(() => []));
+  T.forEach(t => { const c = at(xs, t.x + Math.min(t.w / 2, 12)), r = at(ys, t.y - t.h * .3); if (c >= 0 && r >= 0) C[r][c].push(t); });
+  const R = C.map(r => r.map(joinCell)); return R.some(r => r.filter(Boolean).length >= 3) ? { rows:R, cx:xs } : null;
+}
+function linesOf(T) { const L = []; T.slice().sort((a, b) => a.y - b.y).forEach(t => { const l = L[L.length - 1]; l && Math.abs(l.y - t.y) < t.h * .4 ? l.a.push(t) : L.push({ y:t.y, h:t.h, a:[t] }); }); L.forEach(l => l.a.sort((a, b) => a.x - b.x)); return L; }
+function chunks(a) { const o = []; a.forEach(t => { const l = o[o.length - 1]; if (l && t.x - (l.x + l.w) < t.h * .7) { l.its.push(t); l.w = t.x + t.w - l.x; } else o.push({ x:t.x, w:t.w, its:[t] }); }); return o; }
+function gridFree(P, prev) {   /* bảng không kẻ khung: dựa vào dòng tiêu đề và khoảng trống giữa các cột */
+  const L = linesOf(P.T); let hb = null, best = 2;
+  L.forEach((l, i) => { const block = L.filter(k => Math.abs(k.y - l.y) < l.h * 1.7), cs = []; block.forEach(k => chunks(k.a).forEach(c => { const e = cs.find(z => c.x < z.x + z.w && z.x < c.x + c.w); if (e) { const r = Math.max(e.x + e.w, c.x + c.w); e.x = Math.min(e.x, c.x); e.w = r - e.x; e.its.push(...c.its); } else cs.push(c); }));
+    const n = nRoles(chunks(l.a).map(c => joinCell(c.its))) , m = nRoles(cs.map(c => joinCell(c.its))); if (n >= 2 && m > best) { best = m; hb = { cs:cs.sort((a, b) => a.x - b.x), end:Math.max(...block.map(k => k.y)) }; } });
+  let head, cut, body;
+  if (hb) { head = hb.cs.map(c => joinCell(c.its)); body = L.filter(l => l.y > hb.end + 1); const its = body.flatMap(l => l.a); cut = [];
+    for (let i = 0; i < hb.cs.length - 1; i++) { const a = hb.cs[i], b = hb.cs[i + 1], x0 = a.x + a.w / 2, x1 = b.x + b.w / 2; let bc = 1e9, run = [];
+      for (let x = x0; x <= x1; x += 1) { const n = its.filter(t => t.x < x && t.x + t.w > x).length; if (n < bc) { bc = n; run = [[x, x]]; } else if (n === bc) { const q = run[run.length - 1]; x - q[1] <= 1.01 ? q[1] = x : run.push([x, x]); } }
+      const w = run.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0]; cut.push((w[0] + w[1]) / 2); } }
+  else if (prev && prev.cut) { head = prev.head; cut = prev.cut; body = L; } else return null;
+  const col = t => { const x = t.x + Math.min(t.w / 2, 8); let i = 0; while (i < cut.length && x > cut[i]) i++; return i; };
+  const ro = guessRoles(head), key = ro.indexOf('mrn') >= 0 ? ro.indexOf('mrn') : ro.indexOf('name'); if (key < 0) return null;
+  const anc = body.filter(l => l.a.some(t => col(t) === key && /\d/.test(ro[key] === 'mrn' ? t.s : '1')) && new Set(l.a.map(col)).size >= 3); if (!anc.length) return { head, cut, rows:[] };
+  const mid = body.some(l => l.y < anc[0].y - 1), rows = anc.map(a => ({ y:a.y, h:a.h, its:[] }));
+  body.forEach(l => { let r; if (mid) r = rows.reduce((p, q) => Math.abs(q.y - l.y) < Math.abs(p.y - l.y) ? q : p); else r = rows.filter(q => q.y <= l.y + 1).pop(); if (r && Math.abs(l.y - r.y) < l.h * 5.5) r.its.push(...l.a); });
+  return { head, cut, rows:rows.map(r => head.map((_, i) => joinCell(r.its.filter(t => col(t) === i)))) };
+}
+async function readPdf(buf, onP) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ data:buf, isEvalSupported:false }).promise; let G = null, raw = [], nT = 0, nc = 0;
+  for (let n = 1; n <= pdf.numPages; n++) { onP && onP(n, pdf.numPages);
+    const P = await pageData(await pdf.getPage(n)); nT += P.T.length; raw.push('Trang ' + n, ...linesOf(P.T).map(l => chunks(l.a).map(c => joinCell(c.its)).join('  |  ')));
+    const r = gridRuled(P); let done = false;
+    if (r) { let hi = -1, b = 2; r.rows.forEach((x, i) => { const k = nRoles(x); if (k > b) { b = k; hi = i; } });
+      if (hi >= 0) { let head = r.rows[hi].slice(), s = hi + 1; const nx = r.rows[s];   /* tiêu đề hai tầng */
+          if (nx && !nx.some(c => /\d{3,}/.test(c)) && nx.filter(Boolean).length > 1 && nx.some(c => roleOf(c)) && nx.filter(Boolean).length < head.length) { head = head.map((h, i) => (h + ' ' + (nx[i] || '')).trim()); s++; }
+          if (!G) G = { head, rows:[], nc:head.length }; if (G.nc === head.length) { G.rows.push(...r.rows.slice(s)); done = true; } }
+      else if (G && G.nc === r.cx.length - 1) { G.rows.push(...r.rows); done = true; } }
+    if (!done) { const f = gridFree(P, G); if (f) { if (!G) G = { head:f.head, cut:f.cut, rows:[], nc:f.head.length }; G.cut = f.cut; if (f.head.length === G.nc) G.rows.push(...f.rows); else nc++; } else nc++; } }
+  return { G, raw:raw.join('\n'), scan:nT < 15, pages:pdf.numPages, skip:nc };
+}
+
+/* ---- hiểu từng dòng ---- */
+/* người bệnh chưa mất thì "xin về", kể cả nặng, tính là ra viện */
+function classify(o){
+  const t = nod(o.status) + ' | ' + nod(o.result), s = nod(o.status);
+  if(/tron vien|\btron\b|bo ve|bo vien/.test(s)) return 'tron';
+  if(/chuyen (vien|tuyen|bv|benh vien)/.test(s)) return 'cv';
+  if(/chuyen khoa/.test(s)) return 'ck';
+  if(/ra vien|xin ve|cho ve|dua ve|xuat vien/.test(s)) return 'rv';
+  if(/tu vong|\bchet\b/.test(t)) return 'tv';
+  if(!s && !nod(o.result)) return 'ck';      /* báo cáo xuất khoa: để trống tình trạng, có giờ ra */
+  return '';
+}
+function parseT(a, b){
+  const s = [a, b].filter(Boolean).join(' '), k = s.match(/(\d{1,2})\s?\/\s?(\d{1,2})\s?\/\s?(\d{4})/); if(!k) return null;
+  const h = s.replace(k[0], ' ').match(/(\d{1,2})\s*:\s*(\d{2})/); if(!h) return null;
+  return new Date(+k[3], k[2] - 1, +k[1], +h[1], +h[2]).getTime();
+}
+function mkDoc(name, G, raw){
+  const ro = guessRoles(G.head), g = (r, k) => { const i = ro.indexOf(k); return i >= 0 ? r[i] || '' : ''; };
+  const m = raw.match(/(\d{2}):(\d{2})(?::\d{2})?\s+(\d{2})\/(\d{2})\/(\d{4})\s+đến\s+(\d{2}):(\d{2})(?::\d{2})?\s+(\d{2})\/(\d{2})\/(\d{4})/), days = [];
+  if(m){ const a = kipOfTs(new Date(+m[5], m[4] - 1, +m[3], +m[1], +m[2]).getTime()), b = kipOfTs(new Date(+m[10], m[9] - 1, +m[8], +m[6], +m[7]).getTime()); for(let d = a; d <= b && days.length < 60; d = addDays(d, 1)) days.push(d); }
+  const q = raw.match(/Ngày\s*in:?\s*(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/);
+  const L = G.rows.filter(r => { const c = g(r, 'mrn'); return /\d{3}/.test(c) && !/\d\/\d/.test(c) && g(r, 'name') && nRoles(r) < 3; }).map(r => {
+    const o = {}; ['name','dx','dest','dept','status','result'].forEach(k => o[k] = g(r, k).trim());
+    o.age = g(r, 'age').replace(/\s*tuổi/i, '').trim(); o.tin = parseT(g(r, 'tin')); o.tout = parseT(g(r, 'out'), g(r, 'outT'));
+    o.id = nMrn(g(r, 'sv')) || nMrn(g(r, 'mrn')) + '@' + o.tin; return o; });
+  const tot = [...raw.matchAll(/:\s*(\d+)\s*lượt/g)].reduce((a, x) => a + +x[1], 0);
+  return { name, L, days, tot, xk:/xuat khoa/.test(nod(raw).slice(0, 600)), miss:[['mrn','mã bệnh án'],['name','họ tên'],['tin','ngày vào khoa'],['out','ngày ra khoa'],['status','tình trạng lúc ra viện']].filter(([k]) => !ro.includes(k)).map(x => x[1]),
+    printed:q ? new Date(+q[3], q[2] - 1, +q[1], +q[4], +q[5]).getTime() : 0 };
+}
+
+/* ---- trạng thái: chỉ giữ trong bộ nhớ của trang ---- */
+const S = { open:false, docs:[], msg:[], busy:'', ans:{}, off:{}, undo:null };
+const FLD = [['moi','Bệnh mới'],['rv','Ra viện'],['ck','Chuyển khoa'],['cv','Chuyển viện'],['tron','Trốn'],['tvn','Tử vong (nội viện)'],['tvng','Tử vong (ngoại viện)']];
+const LST = [['er','Bệnh còn cấp cứu'],['cvl','Bệnh chuyển viện'],['tronl','Bệnh trốn viện']];
+const aKey = (k, id) => (k === 'edge' ? '' : SD) + '|' + k + '|' + id;   /* câu hỏi sát 7:00 gắn với lượt, dùng chung cho mọi kíp */
+const A = (k, id) => S.ans[aKey(k, id)];
+/* gộp các file: cùng một lượt ở hai file thì lấy bản in sau */
+function recs(){ const M = new Map(); S.docs.slice().sort((a, b) => a.printed - b.printed).forEach(d => d.L.forEach(o => M.set(o.id, o))); return [...M.values()]; }
+/* Bệnh cũ: lấy tên từ "Bệnh còn cấp cứu" của kíp trước, nhân viên chọn kết quả từng người.
+   Nếu file có cả người bệnh cũ (file nhiều ngày) thì chọn sẵn theo file, vẫn đổi được. Thiếu tên thì thêm dòng trống cho đủ số Hiện còn. */
+const OUTS = [['rv','Ra viện'],['ck','Chuyển khoa'],['cv','Chuyển viện'],['tron','Trốn viện'],['tvn','Tử vong nội viện'],['tvng','Tử vong ngoại viện'],['con','Vẫn còn cấp cứu']];
+function oldRows(cu, kout){
+  const K = SD, cnt = {}, used = new Set(), sv = sec(K, 'cc').cuKq || [];
+  const L = (sec(addDays(K, -1), 'cc').er || []).filter(x => rowFilled(x) && filled(x.name)).map(x => {
+    const m = cu.filter(o => !used.has(o.id) && nod(o.name) === nod(x.name)), o = m.find(o => o.age === String(x.age || '').trim()) || m[0]; if(o) used.add(o.id);
+    return { name:x.name, age:String(x.age || (o && o.age) || '').trim(), dx:x.dx || (o && o.dx) || '', o }; });
+  cu.filter(o => !used.has(o.id)).forEach(o => L.push({ name:o.name, age:o.age, dx:o.dx, o, fileOnly:true }));
+  for(let n = cuOf(K, 'cc').v - L.length; n > 0; n--) L.push({ name:'', age:'', dx:'' });
+  L.forEach(x => { const b = nod(x.name) + '|' + x.age; cnt[b] = (cnt[b] || 0) + 1; x.id = b + '|' + cnt[b];
+    let f = ''; if(x.o){ f = kout(x.o) === K ? classify(x.o) : 'con'; if(f === 'tv') f = ''; }
+    x.v = A('old', x.id) || (sv.find(z => z.k === x.id) || {}).v || f || ''; });
+  return L;
+}
+function calc(){
+  const K = SD, all = recs(), Q = [];
+  const near7 = o => { const d = new Date(o.tin); return kipOfTs(o.tin) === K && d.getHours() === 7 && d.getMinutes() < 10; };
+  const kin = o => near7(o) && A('edge', o.id) === 'cu' ? addDays(K, -1) : kipOfTs(o.tin), kout = o => o.tout ? kipOfTs(o.tout) : '';
+  const V = all.filter(o => o.tin && !(near7(o) && A('edge', o.id) === 'bo')), cu = V.filter(o => kin(o) < K && (!kout(o) || kout(o) >= K)), old = oldRows(cu, kout), moi = V.filter(o => kin(o) === K), out = V.filter(o => kout(o) === K && kin(o) === K);
+  const con = moi.filter(o => kout(o) !== K), N = { moi:moi.length, rv:0, ck:0, cv:0, tron:0, tvn:0, tvng:0 }, G = { cv:[], tron:[] };
+  all.filter(o => o.tin && near7(o)).forEach(o => Q.push({ k:'edge', id:o.id, t:`<b>${esc(o.name)}</b> vào khoa lúc ${fTS(o.tin)}, sát giờ giao kíp. Lượt này tính thế nào?`, op:[['moi','Bệnh mới của kíp này'],['bo','Kíp trước đã tính, bỏ lượt này'],['cu','Bệnh cũ, còn lại từ kíp trước']] }));
+  out.forEach(o => { let c = classify(o);
+    if(!c){ c = A('cls', o.id); Q.push({ k:'cls', id:o.id, t:`<b>${esc(o.name)}</b>: file ghi “${esc([o.status, o.result].filter(Boolean).join(' / '))}”. Tính vào ô nào?`, op:[['rv','Ra viện'],['ck','Chuyển khoa'],['cv','Chuyển viện'],['tron','Trốn'],['tv','Tử vong']] }); }
+    if(c === 'tv'){ c = A('tv', o.id); Q.push({ k:'tv', id:o.id, t:`<b>${esc(o.name)}</b> tử vong. Nội viện hay ngoại viện?`, op:[['tvn','Nội viện'],['tvng','Ngoại viện']] }); }
+    if(!c) return; N[c]++; if(G[c]) G[c].push(o); });
+  /* cộng chung bệnh cũ vào ô tương ứng của kíp này */
+  const oCon = []; old.forEach(x => { if(!x.v) return; if(x.v === 'con'){ oCon.push(x); return; } N[x.v]++; if(G[x.v] && x.name) G[x.v].unshift(x); });
+  /* tên cần điền vào ba danh sách */
+  const cc = sec(K, 'cc'), src = { er:[...oCon.filter(x => x.name), ...con], cvl:G.cv, tronl:G.tron }, F = {};
+  LST.forEach(([lk]) => { const have = (cc[lk] || []).filter(rowFilled).map(x => ({ x, used:false })), R = F[lk] = { add:[], fill:[], same:0, extra:[] };
+    src[lk].forEach(o => { const same = have.filter(h => !h.used && nod(h.x.name) === nod(o.name)), h = same.find(h => String(h.x.age || '').trim() === o.age) || same.find(h => !filled(h.x.age)) || same[0];
+      if(!h){ const twice = have.some(z => nod(z.x.name) === nod(o.name)) || R.add.some(z => nod(z.name) === nod(o.name));
+        if(twice){ Q.push({ k:'two' + lk, id:o.id, t:`<b>${esc(o.name)}</b> có hai lượt cùng nằm ở mục “${LST.find(z => z[0] === lk)[1]}”. Ghi thêm dòng thứ hai?`, op:[['y','Ghi thêm'],['n','Không ghi']] }); if(A('two' + lk, o.id) !== 'y') return; }
+        R.add.push(o); return; }
+      if(filled(h.x.age) && o.age && String(h.x.age).trim() !== o.age){ const a = A('age' + lk, o.id);
+        Q.push({ k:'age' + lk, id:o.id, t:`<b>${esc(o.name)}</b>: danh sách đang ghi ${esc(h.x.age)} tuổi, file ghi ${esc(o.age)} tuổi.`, op:[['keep','Giữ ' + h.x.age],['file','Đổi thành ' + o.age],['new','Là hai người khác nhau']] });
+        if(a === 'new'){ R.add.push(o); return; } h.used = true; R.fill.push({ x:h.x, o, age:a === 'file' }); return; }
+      h.used = true; R.fill.push({ x:h.x, o }); });
+    R.fill = R.fill.map(z => { const p = {}; if(!filled(z.x.age) && z.o.age || z.age) p.age = z.o.age; if(!filled(z.x.dx) && z.o.dx) p.dx = z.o.dx; if(lk === 'cvl' && !filled(z.x.dest) && z.o.dest) p.dest = z.o.dest; return { x:z.x, p }; });
+    R.same = R.fill.filter(z => !Object.keys(z.p).length).length; R.fill = R.fill.filter(z => Object.keys(z.p).length); R.extra = have.filter(h => !h.used).map(h => h.x.name); });
+  const wait = Q.filter(q => !A(q.k, q.id)).length + old.filter(x => !x.v).length, days = [...new Set(S.docs.flatMap(d => d.days))].sort();
+  const end = new Date(addDays(K, 1) + 'T07:00:00').getTime();
+  return { N, old, moi, nCon:con.length + oCon.length, noName:oCon.filter(x => !x.name).length, Q, F, wait, days, early:S.docs.filter(d => d.printed && d.printed < end && d.L.some(o => !o.tout)), odd:moi.filter(o => o.dept && !/^cap cuu/.test(nod(o.dept))) };
+}
+const cur = k => { const x = sec(SD, 'cc')[k]; return filled(x) ? ni(x) : 0; };
+const willSet = (R, k) => R.N[k] !== cur(k) && !S.off[SD + '|' + k];
+
+/* ---- giao diện ---- */
+function html(){
+  const btn = `<button type="button" class="btn ${S.open ? '' : 'pri'}" data-rp="toggle" aria-expanded="${S.open}">${S.open ? 'Đóng bộ đếm' : '⬆ Tải lên file báo cáo'}</button>`;
+  if(!S.open) return `<div class="rp-bar">${btn}</div>`;
+  let h = `<div class="rp-bar">${btn}</div><div class="rp"><h3>Bộ đếm từ báo cáo số liệu</h3>
+    <p class="hint">Dùng báo cáo “Danh sách chi tiết người bệnh xuất khoa” của kíp này, xuất sau 7:00 sáng hôm sau. Bệnh cũ của kíp trước chọn kết quả ở bảng bên dưới. File được đọc ngay trên máy, không gửi đi đâu.</p>
+    <label class="rp-file"><input type="file" id="rpFile" accept="application/pdf,.pdf" multiple><b>Chọn file PDF</b><span>${S.docs.length ? S.docs.map(d => esc(d.name) + ' (' + d.L.length + ' lượt)').join(', ') : 'Chọn được nhiều file cùng lúc'}</span></label>`;
+  if(S.busy) h += `<div class="rp-m">${esc(S.busy)}</div>`;
+  h += S.msg.map(([c, t]) => `<div class="rp-m ${c}">${esc(t)}</div>`).join('');
+  if(S.docs.length && !S.busy) h += body();
+  return h + '</div>';
+}
+function body(){
+  const R = calc(), K = SD;
+  if(!R.days.includes(K) && R.days.length) return `<div class="rp-m bad">File không có kíp ${fmtDM(K)}. Chọn kíp có trong file:</div><div class="row">${R.days.map(d => `<button type="button" class="btn" data-rp="day" data-v="${d}">Kíp ${fmtDM(d)}</button>`).join('')}</div>`;
+  let h = '';
+  R.early.forEach(d => h += `<div class="rp-m warn">File ${esc(d.name)} in lúc ${fTS(d.printed)}, khi kíp ${fmtDM(K)} chưa kết thúc. Người ra sau giờ đó chưa có trong số liệu.</div>`);
+  /* bệnh cũ */
+  const cu = cuOf(K, 'cc').v, pd = fmtDM(addDays(K, -1)), left = R.old.filter(x => !x.v).length;
+  h += `<h4>Bệnh cũ từ kíp ${pd} (${R.old.length})${left ? `: còn ${left} người chưa chọn` : ''}</h4>` + (R.old.length ? `<p class="hint">Chọn kết quả trong kíp ${fmtDM(K)}. Người “Vẫn còn cấp cứu” tự sang danh sách của kíp này.</p>` : `<p class="hint">Kíp ${pd} không còn người bệnh nào${DB.daily[addDays(K, -1)] ? '' : ' hoặc chưa nhập số liệu'}.</p>`)
+    + R.old.map((x, i) => `<label class="rp-o ${x.v ? '' : 'todo'}"><span><b>${x.name ? esc(x.name) : `Người thứ ${i + 1}, kíp ${pd} chưa ghi tên`}</b>${x.age ? ', ' + esc(x.age) + ' tuổi' : ''}${x.dx ? `<small>${esc(x.dx)}</small>` : ''}${x.fileOnly ? `<small class="ex">Có trong file, chưa có tên ở danh sách kíp ${pd}</small>` : ''}</span><select data-rp="old" data-id="${esc(x.id)}"><option value="">Chọn kết quả</option>${OUTS.map(([v, l]) => `<option value="${v}"${x.v === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
+  if(R.old.length > cu) h += `<div class="rp-m warn">Bảng có ${R.old.length} người nhưng Hiện còn kíp ${pd} là ${cu}. Kiểm tra lại số liệu kíp ${pd} trước khi ghi.</div>`;
+  /* câu hỏi */
+  if(R.Q.length) h += `<h4>Cần hỏi lại</h4>` + R.Q.map(q => `<div class="rp-q ${A(q.k, q.id) ? '' : 'todo'}"><p>${q.t}</p><div class="row">${q.op.map(([v, l]) => `<button type="button" class="btn sm ${A(q.k, q.id) === v ? 'pri' : ''}" data-rp="ans" data-q="${esc(q.k)}" data-id="${esc(q.id)}" data-v="${v}" aria-pressed="${A(q.k, q.id) === v}">${esc(l)}</button>`).join('')}</div></div>`).join('');
+  /* bảng so */
+  const minus = ['rv','ck','cv','tron','tvn','tvng'], val = k => willSet(R, k) ? R.N[k] : cur(k), after = cu + val('moi') - minus.reduce((s, k) => s + val(k), 0);
+  h += `<h4>So số liệu kíp ${fmtDM(K)}</h4><table class="rp-t"><thead><tr><th>Ô</th><th>Đếm được</th><th>Đang ghi</th><th>Lấy số này</th></tr></thead><tbody>
+    <tr class="${R.old.length !== cu ? 'df' : ''}"><td>Bệnh cũ</td><td><b>${R.old.length}</b></td><td>${cu}</td><td><small>tự lấy từ kíp trước</small></td></tr>
+    ${FLD.map(([k, l]) => { const df = R.N[k] !== cur(k); return `<tr class="${df ? 'df' : ''}"><td>${l}</td><td><b>${R.N[k]}</b></td><td>${cur(k)}</td><td>${df ? `<input type="checkbox" data-rp="tick" data-v="${k}" ${willSet(R, k) ? 'checked' : ''} aria-label="Lấy số ${l} vừa đếm">` : '<small>khớp</small>'}</td></tr>`; }).join('')}
+    <tr class="${R.nCon !== after ? 'df' : ''} tot"><td>Hiện còn</td><td><b>${R.nCon}</b></td><td>${conOf(K, 'cc')}</td><td><small>sau khi ghi: <b>${after}</b></small></td></tr></tbody></table>`;
+  if(R.odd.length) h += `<div class="rp-m">Có ${R.odd.length} lượt ghi khoa phòng khác Cấp cứu, vẫn được đếm: ${R.odd.map(o => esc(o.name) + ' (' + esc(o.dept.replace(/\s*-\s*$/, '')) + ')').join(', ')}.</div>`;
+  /* tên */
+  h += '<h4>Tên sẽ điền vào danh sách</h4>' + LST.map(([lk, l]) => { const f = R.F[lk];
+    return `<div class="rp-l"><b>${l}</b>${f.add.map(o => `<p><span class="plus">Thêm</span> ${esc(o.name)}, ${esc(o.age) || '…'} tuổi. <small>${esc(o.dx)}${lk === 'cvl' ? (o.dest ? '. Đến ' + esc(o.dest) : '. Nơi chuyển đến: cần ghi tay') : ''}</small></p>`).join('')}${f.fill.map(z => `<p><span class="plus">Bổ sung</span> ${esc(z.x.name)}: <small>${[z.p.age && 'tuổi ' + esc(z.p.age), z.p.dx && 'chẩn đoán ' + esc(z.p.dx), z.p.dest && 'nơi chuyển ' + esc(z.p.dest)].filter(Boolean).join('; ')}</small></p>`).join('')}${lk === 'er' && R.noName ? `<p class="ex">${R.noName} người vẫn còn nhưng chưa có tên, cần ghi tay.</p>` : ''}${f.same ? `<p><small>${f.same} người đã ghi đủ, giữ nguyên.</small></p>` : ''}${f.extra.length ? `<p class="ex">Đang có trong danh sách nhưng không có trong kết quả đếm: ${f.extra.map(esc).join(', ')}. Bộ đếm không tự xóa.</p>` : ''}${!f.add.length && !f.fill.length && !f.same && !f.extra.length ? '<p><small>Không có ai.</small></p>' : ''}</div>`; }).join('');
+  const nN = FLD.filter(([k]) => willSet(R, k)).length, nL = LST.reduce((s, [lk]) => s + R.F[lk].add.length + R.F[lk].fill.length, 0), no = R.wait || !(nN + nL);
+  const d1 = R.old.length - cu, off = FLD.filter(([k]) => R.N[k] !== cur(k) && !willSet(R, k)).map(x => x[1]);
+  if(!R.wait && R.nCon !== after) h += `<div class="rp-m bad">Nếu ghi bây giờ, Hiện còn sẽ là ${after}, trong khi đếm được ${R.nCon} người.${d1 ? `<br>Bệnh cũ đang lệch: bảng có ${R.old.length} người, Hiện còn kíp ${pd} là ${cu}. Mở kíp ${pd} để sửa số hoặc danh sách tên.` : ''}${off.length ? `<br>Ô chưa lấy số vừa đếm: ${off.join(', ')}.` : ''}</div>${d1 ? `<div class="row" style="margin-top:7px"><button type="button" class="btn" data-rp="day" data-v="${addDays(K, -1)}">Mở kíp ${pd} để kiểm tra</button></div>` : ''}`;
+  h += `<div class="rp-go"><button type="button" class="btn pri" data-rp="write" ${no ? 'disabled' : ''}>Ghi vào số liệu kíp ${fmtDM(K)}</button><span class="hint">${R.wait ? `Còn ${R.wait} mục cần chọn ở trên.` : nN + nL ? `${nN} ô số, ${nL} dòng tên.` : 'Mọi thứ đã khớp, không có gì cần ghi.'}</span>${S.undo && S.undo.d === K ? '<button type="button" class="btn" data-rp="undo">↩ Hoàn tác lần ghi vừa rồi</button>' : ''}</div>`;
+  return h;
+}
+
+/* ---- thao tác ---- */
+function lib(){ return window.pdfjsLib ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('Chưa tải được bộ đọc PDF, kiểm tra mạng rồi thử lại')); }; document.head.appendChild(s); }); }
+function addDoc(d){ S.docs = S.docs.filter(x => x.name !== d.name && x.days.join() !== d.days.join()).concat(d); }
+async function load(files){
+  S.msg = []; S.busy = 'Đang đọc file…'; rerender();
+  for(const f of files){ try { await lib(); const r = await readPdf(await f.arrayBuffer());
+      if(r.scan) { S.msg.push(['bad', f.name + ': file là ảnh quét, không có chữ để đọc.']); continue; }
+      const d = r.G && mkDoc(f.name, r.G, r.raw);
+      if(!d || !d.xk) S.msg.push(['bad', f.name + ': không phải báo cáo “Danh sách chi tiết người bệnh xuất khoa”.']);
+      else if(d.miss.length) S.msg.push(['bad', f.name + ': không thấy cột ' + d.miss.join(', ') + '.']);
+      else if(!d.days.length) S.msg.push(['bad', f.name + ': không đọc được khoảng ngày của báo cáo.']);
+      else if(d.tot !== d.L.length) S.msg.push(['bad', `${f.name}: báo cáo ghi ${d.tot} lượt nhưng đọc được ${d.L.length}. Không dùng file này.`]);
+      else { addDoc(d); S.msg.push(['ok', `${f.name}: đọc đủ ${d.L.length}/${d.tot} lượt.`]); }
+    } catch(e){ S.msg.push(['bad', f.name + ': ' + (e && e.name === 'PasswordException' ? 'file có mật khẩu.' : (e && e.message || 'không đọc được file.'))]); } }
+  S.busy = ''; rerender();
+}
+async function write(){
+  const K = SD, R = calc(); if(R.wait) return;
+  const ks = FLD.filter(([k]) => willSet(R, k)), nL = LST.reduce((s, [lk]) => s + R.F[lk].add.length + R.F[lk].fill.length, 0);
+  const c = await choose(`Ghi vào số liệu kíp ${fmtDM(K)}?\n${ks.map(([k, l]) => `${l}: ${cur(k)} → ${R.N[k]}`).join('\n')}${nL ? `\nĐiền ${nL} dòng tên.` : ''}`, ['Ghi vào số liệu', 'Hủy']); if(c !== 0 || SD !== K) return;
+  const had = !!DB.daily[K], r = recOf(K, true), before = JSON.stringify(r.cc);
+  ks.forEach(([k]) => { r.cc[k] = String(R.N[k]); });
+  LST.forEach(([lk]) => { const f = R.F[lk]; f.fill.forEach(z => Object.assign(z.x, z.p)); if(f.add.length) r.cc[lk] = (r.cc[lk] || []).filter(rowFilled).concat(f.add.map(o => Object.assign({ name:o.name, age:o.age, dx:o.dx }, lk === 'cvl' ? { dest:o.dest || '', why:'' } : lk === 'tronl' ? { why:'' } : {}))); });
+  r.cc.cuKq = R.old.map(x => ({ k:x.id, v:x.v }));   /* nhớ kết quả bệnh cũ đã chọn, mở lại không phải chọn từ đầu */
+  r.updated = Date.now(); S.undo = { d:K, before, after:JSON.stringify(r.cc), had }; save(); rerender(); toast('Đã ghi số liệu kíp ' + fmtDM(K));
+}
+function undo(){
+  const u = S.undo, r = u && DB.daily[u.d]; if(!r) return;
+  if(JSON.stringify(r.cc) !== u.after){ toast('Số liệu đã được sửa thêm sau khi ghi, không hoàn tác được'); return; }
+  r.cc = JSON.parse(u.before); r.updated = Date.now(); S.undo = null; save(); rerender(); toast('Đã trả lại số liệu trước khi ghi');
+}
+document.addEventListener('click', e => { const b = e.target.closest('button[data-rp]'); if(!b) return; const d = b.dataset;
+  if(d.rp === 'toggle'){ S.open = !S.open; rerender(); } else if(d.rp === 'ans'){ S.ans[aKey(d.q, d.id)] = d.v; rerender(); } else if(d.rp === 'day') setSD(d.v);
+  else if(d.rp === 'write') write(); else if(d.rp === 'undo') undo(); });
+document.addEventListener('change', e => { const t = e.target; if(t.id === 'rpFile'){ const F = [...t.files]; if(F.length) load(F); } else if(t.dataset && t.dataset.rp === 'old'){ S.ans[aKey('old', t.dataset.id)] = t.value; rerender(); } else if(t.dataset && t.dataset.rp === 'tick'){ S.off[SD + '|' + t.dataset.v] = !t.checked; rerender(); } });
+return { html, calc, S };
+})();
+
 function statsHTML(){
   if(!SD) setSDquiet(reportDay());
   const nx = addDays(SD, 1), r = DB.daily[SD], st = (r && r.staff) || {};
@@ -1621,7 +1900,7 @@ function statsHTML(){
         <label class="f"><span>3. Hộ lý</span><input data-st="hl" value="${esc(st.hl)}" list="stNames" autocomplete="off"></label>
       </div>
     </section>
-    <section class="sec"><h2><span class="n">1</span>Cấp cứu</h2>${deptNums('cc')}${conBox('cc')}
+    <section class="sec"><h2><span class="n">1</span>Cấp cứu</h2>${RP.html()}${deptNums('cc')}${conBox('cc')}
       ${listBox('cc', 'er', ERF, 'Bệnh còn cấp cứu', 'er')}
       ${listBox('cc', 'cvl', CVF, 'Bệnh chuyển viện', 'cvcc')}
       ${listBox('cc', 'tronl', TRF, 'Bệnh trốn viện', 'tron')}
