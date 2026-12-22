@@ -2090,13 +2090,15 @@ function mkDoc(name, G, raw){
   const ro = guessRoles(G.head), g = (r, k) => { const i = ro.indexOf(k); return i >= 0 ? r[i] || '' : ''; };
   const m = raw.match(/(\d{2}):(\d{2})(?::\d{2})?\s+(\d{2})\/(\d{2})\/(\d{4})\s+đến\s+(\d{2}):(\d{2})(?::\d{2})?\s+(\d{2})\/(\d{2})\/(\d{4})/), days = [];
   if(m){ const a = kipOfTs(new Date(+m[5], m[4] - 1, +m[3], +m[1], +m[2]).getTime()), b = kipOfTs(new Date(+m[10], m[9] - 1, +m[8], +m[6], +m[7]).getTime()); for(let d = a; d <= b && days.length < 60; d = addDays(d, 1)) days.push(d); }
+  const from = m ? new Date(+m[5], m[4] - 1, +m[3], +m[1], +m[2]).getTime() : 0, to = m ? new Date(+m[10], m[9] - 1, +m[8], +m[6], +m[7]).getTime() : 0;
+  const kh = [...raw.matchAll(/([^\n|]*?):\s*\d+\s*lượt/g)].map(x => x[1].trim()), other = kh.length && !kh.some(x => /cap cuu/.test(nod(x))) ? kh.join(', ') : '';
   const q = raw.match(/Ngày\s*in:?\s*(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/);
   const L = G.rows.filter(r => { const c = g(r, 'mrn'); return /\d{3}/.test(c) && !/\d\/\d/.test(c) && g(r, 'name') && nRoles(r) < 3; }).map(r => {
     const o = {}; ['name','dx','dest','dept','status','result'].forEach(k => o[k] = g(r, k).trim());
     o.age = g(r, 'age').replace(/\s*tuổi/i, '').trim(); o.tin = parseT(g(r, 'tin')); o.tout = parseT(g(r, 'out'), g(r, 'outT'));
     o.id = nMrn(g(r, 'sv')) || nMrn(g(r, 'mrn')) + '@' + o.tin; return o; });
   const tot = [...raw.matchAll(/:\s*(\d+)\s*lượt/g)].reduce((a, x) => a + +x[1], 0);
-  return { name, L, days, tot, xk:/xuat khoa/.test(nod(raw).slice(0, 600)), miss:[['mrn','mã bệnh án'],['name','họ tên'],['tin','ngày vào khoa'],['out','ngày ra khoa'],['status','tình trạng lúc ra viện']].filter(([k]) => !ro.includes(k)).map(x => x[1]),
+  return { name, L, days, tot, from, to, other, xk:/xuat khoa/.test(nod(raw).slice(0, 600)), miss:[['mrn','mã bệnh án'],['name','họ tên'],['tin','ngày vào khoa'],['out','ngày ra khoa'],['status','tình trạng lúc ra viện']].filter(([k]) => !ro.includes(k)).map(x => x[1]),
     printed:q ? new Date(+q[3], q[2] - 1, +q[1], +q[4], +q[5]).getTime() : 0 };
 }
 
@@ -2123,6 +2125,16 @@ function oldRows(cu, kout){
     x.v = A('old', x.id) || (sv.find(z => z.k === x.id) || {}).v || f || ''; });
   return L;
 }
+/* các file có phủ đủ kíp d (7:00 đến 7:00 hôm sau, cho lệch 10 phút) không; hai file mỗi file nửa kíp vẫn tính là đủ */
+function covers(d){ const a = new Date(d + 'T07:00:00').getTime(), z = new Date(addDays(d, 1) + 'T07:00:00').getTime(), T = 6e5; let t = a;
+  S.docs.filter(x => x.from && x.to > x.from).sort((p, q) => p.from - q.from).forEach(x => { if(x.from <= t + T && x.to > t) t = x.to; }); return t >= z - T; }
+/* dấu hiệu file chưa đủ lượt: gần như không có ra viện, hoặc bệnh mới khác hẳn trung bình 7 kíp trước */
+function odds(K, R){ const o = [], n = R.moi.length, rv = R.moi.filter(x => ['rv','cv','tron'].includes(classify(x))).length;
+  if(n >= 10 && rv / n < .15) o.push(`File có ${n} bệnh mới nhưng chỉ ${rv} lượt ra viện, chuyển viện hoặc trốn viện. Có thể đã chọn nhầm bộ lọc khi xuất báo cáo.`);
+  const P = [1,2,3,4,5,6,7].map(i => ((DB.daily[addDays(K, -i)] || {}).cc || {}).moi).filter(filled).map(ni).filter(v => v > 0), m = P.length >= 3 ? P.reduce((a, b) => a + b, 0) / P.length : 0;
+  if(m && (n < m * .5 || n > m * 2)) o.push(`File có ${n} bệnh mới, trong khi các kíp gần đây trung bình ${Math.round(m)} người mỗi kíp.`);
+  return o; }
+const rngTxt = d => `07:00 ${fmtDM(d)} đến 06:59 ${fmtDM(addDays(d, 1))}`;
 function calc(){
   const K = SD, all = recs(), Q = [];
   const near7 = o => { const d = new Date(o.tin); return kipOfTs(o.tin) === K && d.getHours() === 7 && d.getMinutes() < 10; };
@@ -2169,9 +2181,12 @@ function html(){
 }
 function body(){
   const R = calc(), K = SD;
-  if(!R.days.includes(K) && R.days.length) return `<div class="rp-m bad">File không có kíp ${fmtDM(K)}. Chọn kíp có trong file:</div><div class="row">${R.days.map(d => `<button type="button" class="btn" data-rp="day" data-v="${d}">Kíp ${fmtDM(d)}</button>`).join('')}</div>`;
+  const full = R.days.filter(covers);
+  if(!covers(K) && R.days.length){ const part = R.days.includes(K), rg = S.docs.map(d => `${fTS(d.from)} đến ${fTS(d.to)}`).join('; ');
+    return `<div class="rp-m bad"><b>${part ? `File chưa đủ kíp ${fmtDM(K)}.` : `File không phải của kíp ${fmtDM(K)}.`}</b><br>File có số liệu từ ${rg}. Kíp ${fmtDM(K)} cần báo cáo từ ${rngTxt(K)}. Chưa ghi gì vào số liệu.<br>${part ? 'Xuất lại báo cáo đúng khoảng giờ, hoặc tải thêm file phần còn thiếu.' : 'Chọn lại đúng file.'}</div>${full.length ? `<p class="hint" style="margin:10px 0 6px">Nếu đang mở nhầm ngày, chuyển sang kíp có trong file:</p><div class="row">${full.map(d => `<button type="button" class="btn" data-rp="day" data-v="${d}">Kíp ${fmtDM(d)}</button>`).join('')}</div>` : ''}`; }
   let h = '';
   R.early.forEach(d => h += `<div class="rp-m warn">File ${esc(d.name)} in lúc ${fTS(d.printed)}, khi kíp ${fmtDM(K)} chưa kết thúc. Người ra sau giờ đó chưa có trong số liệu.</div>`);
+  const od = odds(K, R); if(od.length) h += `<div class="rp-m warn"><b>Xem lại file trước khi ghi.</b><br>${od.join('<br>')}<br>Kiểm tra bộ lọc, xuất lại báo cáo rồi tải lên. Công cụ tự gộp, không đếm trùng.</div>`;
   /* bệnh cũ */
   const cu = cuOf(K, 'cc').v, pd = fmtDM(addDays(K, -1)), left = R.old.filter(x => !x.v).length;
   h += `<h4>Bệnh cũ từ kíp ${pd} (${R.old.length})${left ? `: còn ${left} người chưa chọn` : ''}</h4>` + (R.old.length ? `<p class="hint">Chọn kết quả trong kíp ${fmtDM(K)}. Người “Vẫn còn cấp cứu” tự sang danh sách của kíp này.</p>` : `<p class="hint">Kíp ${pd} không còn người bệnh nào${DB.daily[addDays(K, -1)] ? '' : ' hoặc chưa nhập số liệu'}.</p>`)
@@ -2198,7 +2213,7 @@ function body(){
 
 /* ---- thao tác ---- */
 function lib(){ return window.pdfjsLib ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('Chưa tải được bộ đọc PDF, kiểm tra mạng rồi thử lại')); }; document.head.appendChild(s); }); }
-function addDoc(d){ S.docs = S.docs.filter(x => x.name !== d.name && x.days.join() !== d.days.join()).concat(d); }
+function addDoc(d){ S.docs = S.docs.filter(x => !(x.from === d.from && x.to === d.to && x.printed === d.printed)).concat(d); }
 async function load(files){
   S.msg = []; S.busy = 'Đang đọc file…'; rerender();
   for(const f of files){ try { await lib(); const r = await readPdf(await f.arrayBuffer());
@@ -2206,6 +2221,7 @@ async function load(files){
       const d = r.G && mkDoc(f.name, r.G, r.raw);
       if(!d || !d.xk) S.msg.push(['bad', f.name + ': không phải báo cáo “Danh sách chi tiết người bệnh xuất khoa”.']);
       else if(d.miss.length) S.msg.push(['bad', f.name + ': không thấy cột ' + d.miss.join(', ') + '.']);
+      else if(d.other) S.msg.push(['bad', `${f.name}: báo cáo của “${d.other}”, không phải khoa Cấp cứu. Không dùng file này.`]);
       else if(!d.days.length) S.msg.push(['bad', f.name + ': không đọc được khoảng ngày của báo cáo.']);
       else if(d.tot !== d.L.length) S.msg.push(['bad', `${f.name}: báo cáo ghi ${d.tot} lượt nhưng đọc được ${d.L.length}. Không dùng file này.`]);
       else { addDoc(d); S.msg.push(['ok', `${f.name}: đọc đủ ${d.L.length}/${d.tot} lượt.`]); }
@@ -2215,6 +2231,9 @@ async function load(files){
 async function write(){
   const K = SD, R = calc(); if(R.wait) return;
   const ks = FLD.filter(([k]) => willSet(R, k)), nL = LST.reduce((s, [lk]) => s + R.F[lk].add.length + R.F[lk].fill.length, 0);
+  const vl = k => willSet(R, k) ? R.N[k] : cur(k), aft = cuOf(K, 'cc').v + vl('moi') - ['rv','ck','cv','tron','tvn','tvng'].reduce((s, k) => s + vl(k), 0);
+  const od = odds(K, R); if(od.length){ const z = await choose(`File có thể chưa đủ người:\n${od.join('\n')}`, ['Quay lại kiểm tra', 'File đã đủ, ghi tiếp']); if(z !== 1 || SD !== K) return; }
+  if(aft !== R.nCon){ const z = await choose(`Số chưa khớp: ghi xong Hiện còn sẽ là ${aft}, nhưng đếm theo tên có ${R.nCon} người.\nNên xem lại trước khi ghi.`, ['Quay lại kiểm tra', 'Vẫn ghi']); if(z !== 1 || SD !== K) return; }
   const c = await choose(`Ghi vào số liệu kíp ${fmtDM(K)}?\n${ks.map(([k, l]) => `${l}: ${cur(k)} → ${R.N[k]}`).join('\n')}${nL ? `\nĐiền ${nL} dòng tên.` : ''}`, ['Ghi vào số liệu', 'Hủy']); if(c !== 0 || SD !== K) return;
   const had = !!DB.daily[K], r = recOf(K, true), before = JSON.stringify(r.cc);
   ks.forEach(([k]) => { r.cc[k] = String(R.N[k]); });
