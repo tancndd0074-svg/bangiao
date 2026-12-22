@@ -742,19 +742,23 @@ body.au-dock main{margin-left:auto}
 
 @media (min-width:931px){.au-btn{left:14px;right:auto;bottom:98px;width:230px;border-radius:14px;min-height:44px;box-shadow:none}.au-btn.ok{background:none;border:0;color:#A9D8C6;font-weight:500;text-align:left;padding:6px 14px;font-size:15.5px}.au-btn.info{background:var(--side2);color:#fff;border:0}}
 /* ---- robot soát lỗi ---- */
-.rb{position:fixed;left:0;bottom:92px;width:262px;z-index:34;pointer-events:none}.rb>*{pointer-events:auto}
-.v-home .sb nav,.v-stats .sb nav{padding-bottom:138px;flex:1 0 auto}
+.rb{position:fixed;left:0;bottom:106px;width:262px;z-index:34;pointer-events:none}.rb>*{pointer-events:auto}
+.v-home .sb nav,.v-stats .sb nav{padding-bottom:152px;flex:1 0 auto}
 .rb-r{position:relative;display:block;width:118px;margin:0 auto;padding:0;border:0;background:none;border-radius:20px}.rb-r svg{display:block;width:100%;overflow:visible}
 .rb .sh{fill:#000;opacity:.2}.rb .ln,.rb .lm{stroke:#BFDCDC;stroke-width:5;fill:none;stroke-linecap:round}.rb .hn,.rb .ft,.rb .er{fill:#5FB3B0}.rb .wh{fill:#F4FAFA}.rb .sc{fill:#0A2F35;stroke:#5FB3B0;stroke-width:2}.rb .ec{fill:none;stroke:#DE6647;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .rb .an{fill:#7FE0B4}.rb .ey{fill:#8FF0D0;transform-origin:var(--ey,60px 47px);animation:rbk 4.600s infinite}.rb .mo,.rb .bw{fill:none;stroke:#8FF0D0;stroke-width:3;stroke-linecap:round}.rb .m0,.rb .bw{display:none}
 .rb.bad .an{fill:#FF6B5E;animation:rbl 1.200s infinite}.rb.bad .ey{fill:#FFD27A}.rb.bad .mo,.rb.bad .bw{stroke:#FFD27A}.rb.bad .m1{display:none}.rb.bad .m0,.rb.bad .bw{display:inline}
 .rb .bd{animation:rbf 3.400s ease-in-out infinite}.rb .ar{transform-origin:85px 86px;transform:rotate(38deg);transition:transform .3s}.rb.rb-on .ar{animation:rbw .700s ease-in-out 5}.rb.rb-on .ar{transform:rotate(0)}
-.rb-n{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;padding:3px 13px;border-radius:14px;background:#D32F2F;color:#fff;border:3px solid var(--side);font:700 16px/22px 'Be Vietnam Pro',sans-serif}.rb-l{display:block;width:calc(100% + 22px);border:0;background:var(--red-soft);color:var(--ink);border-radius:11px;padding:8px 12px;font:600 15px/1.35 'Be Vietnam Pro',sans-serif;text-align:left;cursor:pointer}.rb-l small{display:block;font-size:13px;font-weight:500;color:var(--muted)}.rb-l span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rb-b em{font-style:normal;font-size:14px;color:var(--muted)}
+.rb-n{position:absolute;left:50%;bottom:-23px;transform:translateX(-50%);white-space:nowrap;padding:3px 13px;border-radius:14px;background:#D32F2F;color:#fff;border:3px solid var(--side);font:700 16px/22px 'Be Vietnam Pro',sans-serif}.rb-l{display:block;width:calc(100% + 22px);border:0;background:var(--red-soft);color:var(--ink);border-radius:11px;padding:8px 12px;font:600 15px/1.35 'Be Vietnam Pro',sans-serif;text-align:left;cursor:pointer}.rb-l small{display:block;font-size:13px;font-weight:500;color:var(--muted)}.rb-l span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rb-b em{font-style:normal;font-size:14px;color:var(--muted)}
 .rb-b{position:absolute;left:206px;bottom:52px;width:330px;background:var(--card);color:var(--ink);border-radius:18px 18px 18px 5px;padding:14px 40px 14px 18px;box-shadow:0 8px 28px rgba(6,40,45,.28);display:flex;flex-direction:column;gap:9px;animation:rbp .280s ease-out}.rb-b p{margin:0;font-size:17px;line-height:1.4;font-weight:600;text-wrap:pretty}.rb-b b{color:var(--red)}
 .rb-x{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;background:none;color:var(--muted);font-size:15px;border-radius:10px}.rb-x:hover{background:var(--card2)}
 /* lời chào kèm lỗi: gọn, mỗi lỗi một dòng */
 .rb-hi .rb-b{gap:6px;padding-top:11px;padding-bottom:11px}.rb-hi .rb-l{padding:5px 10px;font-size:14px;line-height:1.3}
 .rb-ec{fill:none;stroke:#7FE0B4;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;animation:rbec 3s linear infinite}.rb.bad .rb-ec{stroke:#FF8A6B}@keyframes rbec{from{stroke-dashoffset:100}60%,to{stroke-dashoffset:0}}
+.rb-r{transform:translateX(calc(var(--x,0)*1px));transition:transform var(--ms,0ms) ease-in-out}.rb-r svg{transition:rotate .35s}.rb-mv .rb-r svg{rotate:calc(var(--d)*5deg)}.rb-mv .ey{translate:calc(var(--d)*4px) 0}.rb .ey{transition:translate .3s}
+.rb-w{transform:rotate(calc(var(--x,0)*8deg));transition:transform var(--ms,0ms) ease-in-out}.rb-w circle{fill:#5FB3B0;stroke:#0A2F35;stroke-width:1.500}.rb-w path{stroke:#0A2F35;stroke-width:1.500}
+.rb-in .rb-b{animation-delay:.9s;animation-fill-mode:backwards}
+.rb-hop .rb-r svg{animation:rbh .9s ease-in-out}@keyframes rbh{0%,50%,100%{translate:0 0}25%{translate:0 -12px}75%{translate:0 -6px}}
 @keyframes rbf{50%{transform:translateY(-4px)}}@keyframes rbk{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.12)}}@keyframes rbw{0%,100%{transform:rotate(0)}50%{transform:rotate(-24deg)}}@keyframes rbl{50%{opacity:.35}}@keyframes rbp{from{opacity:0;transform:translateX(-10px) scale(.96)}}
 /* ---- màn hình vừa ---- */
 @media (max-width:930px){.sb{width:86px;padding:18px 8px}.sb-t b,.sb-me span{display:none}.sb-t{justify-content:center;padding:0}.sb nav button{flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:4px 2px;font-size:12.5px;white-space:normal;text-align:center;line-height:1.2}.sb-me{justify-content:center}.sb .tl{display:none}.sb .ts{display:inline}.au-btn.ok{display:none}.rb{width:86px}.rb-r{width:74px}.rb-b{left:82px}.rb-n{font-size:13px;line-height:18px;padding:2px 8px}.v-home .sb nav,.v-stats .sb nav{padding-bottom:96px}
@@ -791,7 +795,7 @@ body.au-dock main{margin-left:auto}
   input,textarea,select{font-size:16px!important}.lr textarea.f-name{font-size:17px!important}.vi input,.sf input{font-size:20px!important}
 }
 @media (min-width:900px){.fb{display:none}}
-@media (prefers-reduced-motion:reduce){.rb *{animation:none!important}.tile .plus{transition:none}}
+@media (prefers-reduced-motion:reduce){.rb *{animation:none!important;transition:none!important}.tile .plus{transition:none}}
 }
 </style>
 <script>
@@ -3414,8 +3418,8 @@ function auditPanel(){
 /* ================= ROBOT SOÁT LỖI =================
    Đứng ở cột trái của Trang chủ và Số liệu kíp trực (điện thoại: góc phải dưới). Mỗi lần mở trang thì chào và báo kết quả soát lỗi thật.
    Trang chủ: soát số liệu và hai phiếu của kíp vừa xong và kíp đang trực. Trang số liệu: đúng ngày đang xem. */
-const RB = { view:'', st:'', t:null, html:'', go:[], n:0 };   /* st: 'hi' đang chào (kèm lỗi nếu có), 'ls' chi tiết mở bằng tay, '' thu gọn */
-const RB_MS = 3000;
+const RB = { view:'', st:'', t:null, html:'', go:[], n:0, x:0, d:0, mv:0 };   /* st: 'hi' đang chào (kèm lỗi nếu có), 'ls' chi tiết mở bằng tay, '' thu gọn */
+const RB_MS = 5000;
 const rbSerious = L => L.filter(x => x.lv !== 'info').map(x => x.title);
 function rbFind(){
   if(view === 'stats'){ const T = rbSerious(auditStats(SD)); return T.length ? [{ T, go(){ AU.open = true; renderAudit(); } }] : []; }
@@ -3429,25 +3433,37 @@ function rbFind(){
   });
   return out;
 }
-const RB_SVG = `<svg viewBox="0 0 120 132" aria-hidden="true" style="--ey:60px 38px"><ellipse class="sh" cx="60" cy="127" rx="27" ry="4"/><g class="bd"><g class="al"><path d="M54 95q-22 0-28 11" fill="none" stroke="#7CC4BE" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="109" r="6.500" fill="#FFC44D"/></g><g class="ar" style="transform-origin:66px 95px"><path d="M66 95q34 6 48-9" fill="none" stroke="#7CC4BE" stroke-width="6" stroke-linecap="round"/><circle cx="117" cy="82" r="6.500" fill="#FFC44D"/></g><path d="M52 82h16l3 30H49z" fill="#BFDCDC"/><path d="M36 124q0-13 24-13t24 13z" fill="#F4FAFA"/><circle class="an" cx="60" cy="94" r="4.500"/><rect x="12" y="12" width="96" height="72" rx="13" fill="#F4FAFA"/><rect x="20" y="20" width="80" height="56" rx="7" fill="#0A2F35"/><g class="ey"><rect x="41.5" y="30.5" width="9" height="13" rx="4.5"/><rect x="69.5" y="30.5" width="9" height="13" rx="4.5"/></g><path class="mo m1" d="M53 47q7 5.6000000000000005 14 0"/><path class="mo m0" d="M54.4 50q5.6000000000000005 -4.500 11.200000000000001 0"/><path class="bw" d="M38 28l11-3M82 28l-11-3"/><path class="rb-ec" d="M24 65h18l4-6 5 12 5-9 3 3h37" pathLength="100"/></g></svg>`;
-function rbHide(){ clearTimeout(RB.t); RB.st = ''; renderRobot(); }
-/* chào kèm lỗi trong 3 giây rồi thu lại thành nhãn "Có n lỗi". Đang rê chuột trên bong bóng thì chờ đọc xong */
+const RB_SVG = `<svg viewBox="0 0 120 132" aria-hidden="true" style="--ey:60px 38px"><ellipse class="sh" cx="60" cy="127" rx="27" ry="4"/><g class="bd"><g class="al"><path d="M54 95q-22 0-28 11" fill="none" stroke="#7CC4BE" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="109" r="6.500" fill="#FFC44D"/></g><g class="ar" style="transform-origin:66px 95px"><path d="M66 95q34 6 48-9" fill="none" stroke="#7CC4BE" stroke-width="6" stroke-linecap="round"/><circle cx="117" cy="82" r="6.500" fill="#FFC44D"/></g><path d="M52 82h16l3 30H49z" fill="#BFDCDC"/><path d="M36 119q0-11 24-11t24 11z" fill="#F4FAFA"/><g class="rb-w" style="transform-origin:46px 121px"><circle cx="46" cy="121" r="6"/><path d="M46 117v8M42 121h8"/></g><g class="rb-w" style="transform-origin:74px 121px"><circle cx="74" cy="121" r="6"/><path d="M74 117v8M70 121h8"/></g><circle class="an" cx="60" cy="94" r="4.500"/><rect x="12" y="12" width="96" height="72" rx="13" fill="#F4FAFA"/><rect x="20" y="20" width="80" height="56" rx="7" fill="#0A2F35"/><g class="ey"><rect x="41.5" y="30.5" width="9" height="13" rx="4.5"/><rect x="69.5" y="30.5" width="9" height="13" rx="4.5"/></g><path class="mo m1" d="M53 47q7 5.6000000000000005 14 0"/><path class="mo m0" d="M54.4 50q5.6000000000000005 -4.500 11.200000000000001 0"/><path class="bw" d="M38 28l11-3M82 28l-11-3"/><path class="rb-ec" d="M24 65h18l4-6 5 12 5-9 3 3h37" pathLength="100"/></g></svg>`;
+function rbHide(){ clearTimeout(RB.t); RB.in = 0; RB.st = ''; renderRobot(); }
+/* chào kèm lỗi trong 5 giây rồi thu lại thành nhãn "Có n lỗi". Đang rê chuột trên bong bóng thì chờ đọc xong */
 function rbNext(){ const w = document.querySelector('#rb .rb-b'); if(w && RB.n && w.matches(':hover')) RB.t = setTimeout(rbNext, 800); else rbHide(); }
-function rbHello(){ clearTimeout(RB.t); RB.st = 'hi'; RB.t = setTimeout(rbNext, RB_MS); }
+function rbHello(){ clearTimeout(RB.t); if(Math.abs(RB.x) < 100) rbMove(0); RB.st = 'hi'; RB.t = setTimeout(rbNext, RB_MS + (RB.in || 0)); }   /* RB.in: lúc mới vào trang, chờ robot lăn tới rồi mới hiện lời chào */
 function renderRobot(){
   const app = $('#app'); let w = document.getElementById('rb'); const has = view === 'home' || view === 'stats';
   if(!app || !has){ if(w) w.remove(); RB.view = view; RB.st = ''; RB.html = ''; clearTimeout(RB.t); return; }
+  if(innerWidth < 931 && Math.abs(RB.x) < 100) RB.x = 0;
   RB.go = rbFind(); const n = RB.n = RB.go.reduce((s, x) => s + x.T.length, 0);
-  if(RB.view !== view){ RB.view = view; rbHello(); }
+  if(RB.view !== view){ const far = RB.view !== 'home' && RB.view !== 'stats'; RB.view = view; if(far && !rbCalm()){ RB.x = innerWidth < 900 ? 110 : -230; setTimeout(() => rbMove(0, 1300), 60); RB.in = 900; } else if(RB.x) setTimeout(() => rbMove(0), 60); rbHello(); }
   if(RB.st === 'ls' && !n){ clearTimeout(RB.t); RB.st = ''; }
   const panel = !!document.querySelector('.au-panel'), st = panel ? '' : RB.st;
   const L = RB.go.flatMap((x, i) => x.T.map(t => ({ t, i, l:x.l }))), M = L.slice(0, st === 'hi' ? 2 : 4), more = L.length - M.length;
   const html = `${st ? `<div class="rb-b" role="status"><button type="button" class="rb-x" data-act="rbX" aria-label="Thu gọn">✕</button>${st === 'hi' ? `<p>Xin chào${n ? '' : ' bạn'}, ${n ? `hiện có <b>${n} lỗi</b>` : 'hiện tại chưa phát hiện lỗi.'}</p>` : `<p><b>Có ${n} lỗi</b></p>`}${M.map(x => `<button type="button" class="rb-l" data-act="rbGo" data-i="${x.i}">${x.l && st === 'ls' ? `<small>${x.l}</small>` : ''}<span>${esc(x.t.replace(/ \(BA [^)]*\)/, ''))}</span></button>`).join('')}${more > 0 ? `<em>và ${more} lỗi nữa</em>` : ''}</div>` : ''}
     <button type="button" class="rb-r" data-act="rbTap" aria-label="Robot soát lỗi: ${n ? `có ${n} lỗi, bấm để xem` : 'chưa phát hiện lỗi'}">${RB_SVG}${n && !st ? `<i class="rb-n">Có ${n} lỗi</i>` : ''}</button>`;
   if(!w){ w = document.createElement('div'); w.id = 'rb'; app.appendChild(w); RB.html = ''; }
-  w.className = `rb ${n ? 'bad' : 'ok'}${st === 'hi' ? ' rb-hi' : ''}${st === 'hi' ? ' rb-on' : ''}${panel ? ' rb-pn' : ''}`;
+  w.className = `rb ${n ? 'bad' : 'ok'}${st === 'hi' ? ' rb-hi' : ''}${st === 'hi' ? ' rb-on' : ''}${panel ? ' rb-pn' : ''}${RB.in ? ' rb-in' : ''}`;
   if(html !== RB.html){ w.innerHTML = html; RB.html = html; }
+  rbPos();
 }
+/* di chuyển: từ mép màn hình lăn vào khi mở trang, sau đó thỉnh thoảng lăn qua lại trong cột menu trái (màn hình hẹp chỉ nhún tại chỗ, không che nội dung).
+   Đứng yên khi đang chào, đang nhập liệu, đang rê chuột vào, hoặc máy đặt giảm chuyển động */
+const rbCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rbPos(){ const w = document.getElementById('rb'); if(!w) return; w.style.setProperty('--x', RB.x); w.style.setProperty('--d', RB.d); w.style.setProperty('--ms', RB.mv + 'ms'); w.classList.toggle('rb-mv', !!RB.d); }
+function rbMove(x, ms){ const k = x - RB.x; if(!k || !document.getElementById('rb')) return;
+  RB.d = Math.sign(k); RB.mv = ms || Math.max(900, Math.min(2600, Math.abs(k) * 26)); RB.x = x; rbPos();
+  clearTimeout(RB.mt); RB.mt = setTimeout(() => { RB.d = 0; rbPos(); }, RB.mv); }
+setInterval(() => { const w = document.getElementById('rb'); if(!w || document.hidden || RB.st || RB.d || rbCalm() || document.querySelector('.au-panel,.mod') || w.querySelector('.rb-r:hover') || editing()) return;
+  if(innerWidth < 931){ w.classList.add('rb-hop'); setTimeout(() => w.classList.remove('rb-hop'), 1000); return; }
+  const to = [-58, 0, 58].filter(v => Math.abs(v - RB.x) > 5); rbMove(to[Math.floor(Math.random() * to.length)]); }, 6500);
 /* bấm robot: không lỗi thì chào lại; trang chủ thì mở / thu chi tiết (giữ đến khi bấm lần nữa); trang số liệu thì mở khung sửa lỗi */
 function rbTap(){ if(!RB.n){ if(RB.st) rbHide(); else { rbHello(); renderRobot(); } return; }
   if(view === 'stats'){ RB.st = ''; clearTimeout(RB.t); RB.go[0].go(); return; }
