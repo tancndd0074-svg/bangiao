@@ -741,6 +741,7 @@ table.at{font-size:15px}table.at td,table.at th{padding:9px 6px}table.at th{font
 body.au-dock main{margin-left:auto}
 
 @media (min-width:931px){.au-btn{left:14px;right:auto;bottom:98px;width:230px;border-radius:14px;min-height:44px;box-shadow:none}.au-btn.ok{background:none;border:0;color:#A9D8C6;font-weight:500;text-align:left;padding:6px 14px;font-size:15.5px}.au-btn.info{background:var(--side2);color:#fff;border:0}}
+.rp-fs{display:grid;gap:8px;margin-top:8px}.rp-f1{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:12px;padding:9px 10px 9px 14px}.rp-f1>span{flex:1;min-width:0;overflow-wrap:anywhere}.rp-f1 small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}.rp-f1 .btn{flex:none;color:var(--red);min-height:40px}.rp-all{justify-self:end;color:var(--red);min-height:40px}
 /* ---- robot soát lỗi ---- */
 .rb{position:fixed;left:0;bottom:106px;width:262px;z-index:34;pointer-events:none}.rb>*{pointer-events:auto}
 .v-home .sb nav,.v-stats .sb nav{padding-bottom:152px;flex:1 0 auto}
@@ -2125,9 +2126,9 @@ function oldRows(cu, kout){
     x.v = A('old', x.id) || (sv.find(z => z.k === x.id) || {}).v || f || ''; });
   return L;
 }
-/* các file có phủ đủ kíp d (7:00 đến 7:00 hôm sau, cho lệch 10 phút) không; hai file mỗi file nửa kíp vẫn tính là đủ */
+/* các file có phủ đủ kíp d (7:00 đến 7:00 hôm sau, đầu kíp cho lệch 10 phút, cuối kíp 30 phút vì có tua in sớm) không; hai file mỗi file nửa kíp vẫn tính là đủ */
 function covers(d){ const a = new Date(d + 'T07:00:00').getTime(), z = new Date(addDays(d, 1) + 'T07:00:00').getTime(), T = 6e5; let t = a;
-  S.docs.filter(x => x.from && x.to > x.from).sort((p, q) => p.from - q.from).forEach(x => { if(x.from <= t + T && x.to > t) t = x.to; }); return t >= z - T; }
+  S.docs.filter(x => x.from && x.to > x.from).sort((p, q) => p.from - q.from).forEach(x => { if(x.from <= t + T && x.to > t) t = x.to; }); return t >= z - 3 * T; }
 /* dấu hiệu file chưa đủ lượt: gần như không có ra viện, hoặc bệnh mới khác hẳn trung bình 7 kíp trước */
 function odds(K, R){ const o = [], n = R.moi.length, rv = R.moi.filter(x => ['rv','cv','tron'].includes(classify(x))).length;
   if(n >= 10 && rv / n < .15) o.push(`File có ${n} bệnh mới nhưng chỉ ${rv} lượt ra viện, chuyển viện hoặc trốn viện. Có thể đã chọn nhầm bộ lọc khi xuất báo cáo.`);
@@ -2163,7 +2164,7 @@ function calc(){
     R.same = R.fill.filter(z => !Object.keys(z.p).length).length; R.fill = R.fill.filter(z => Object.keys(z.p).length); R.extra = have.filter(h => !h.used).map(h => h.x.name); });
   const wait = Q.filter(q => !A(q.k, q.id)).length + old.filter(x => !x.v).length, days = [...new Set(S.docs.flatMap(d => d.days))].sort();
   const end = new Date(addDays(K, 1) + 'T07:00:00').getTime();
-  return { N, old, moi, nCon:con.length + oCon.length, noName:oCon.filter(x => !x.name).length, Q, F, wait, days, early:S.docs.filter(d => d.printed && d.printed < end && d.L.some(o => !o.tout)), odd:moi.filter(o => o.dept && !/^cap cuu/.test(nod(o.dept))) };
+  return { N, old, moi, nCon:con.length + oCon.length, noName:oCon.filter(x => !x.name).length, Q, F, wait, days, odd:moi.filter(o => o.dept && !/^cap cuu/.test(nod(o.dept))) };
 }
 const cur = k => { const x = sec(SD, 'cc')[k]; return filled(x) ? ni(x) : 0; };
 const willSet = (R, k) => R.N[k] !== cur(k) && !S.off[SD + '|' + k];
@@ -2172,8 +2173,10 @@ const willSet = (R, k) => R.N[k] !== cur(k) && !S.off[SD + '|' + k];
 function html(){
   if(!S.open) return '';
   let h = `<div class="rp card"><h3>Bộ đếm từ báo cáo số liệu</h3>
-    <p class="hint">Dùng báo cáo “Danh sách chi tiết người bệnh xuất khoa” của kíp này, xuất sau 7:00 sáng hôm sau. Bệnh cũ của kíp trước chọn kết quả ở bảng bên dưới. File được đọc ngay trên máy, không gửi đi đâu.</p>
-    <label class="rp-file"><input type="file" id="rpFile" accept="application/pdf,.pdf" multiple><b>Chọn file PDF</b><span>${S.docs.length ? S.docs.map(d => esc(d.name) + ' (' + d.L.length + ' lượt)').join(', ') : 'Chọn được nhiều file cùng lúc'}</span></label>`;
+    <p class="hint">Dùng báo cáo “Danh sách chi tiết người bệnh xuất khoa” của kíp này, từ 07:00 đến 06:59 hôm sau. Bệnh cũ của kíp trước chọn kết quả ở bảng bên dưới. File được đọc ngay trên máy, không gửi đi đâu.</p>
+    <label class="rp-file"><input type="file" id="rpFile" accept="application/pdf,.pdf" multiple><b>Chọn file PDF</b><span>${S.docs.length ? 'Thêm file khác nếu cần' : 'Chọn được nhiều file cùng lúc'}</span></label>`;
+  if(S.docs.length) h += `<div class="rp-fs">${S.docs.map((d, i) => `<div class="rp-f1"><span><b>${esc(d.name)}</b><small>${d.L.length} lượt, từ ${fTS(d.from)} đến ${fTS(d.to)}</small></span><button type="button" class="btn sm" data-rp="rm" data-i="${i}" aria-label="Gỡ file ${esc(d.name)}">✕ Gỡ file</button></div>`).join('')}${S.docs.length > 1 ? '<button type="button" class="btn sm rp-all" data-rp="rmAll">Gỡ tất cả</button>' : ''}</div>`;
+  if(!S.docs.length && S.undo && S.undo.d === SD) h += `<div class="rp-m warn">Đã gỡ file, nhưng số ghi từ file vẫn còn trong kíp ${fmtDM(SD)}.</div><div class="row" style="margin-top:7px"><button type="button" class="btn" data-rp="undo">↩ Hoàn tác lần ghi vừa rồi</button></div>`;
   if(S.busy) h += `<div class="rp-m">${esc(S.busy)}</div>`;
   h += S.msg.map(([c, t]) => `<div class="rp-m ${c}">${esc(t)}</div>`).join('');
   if(S.docs.length && !S.busy) h += body();
@@ -2185,7 +2188,6 @@ function body(){
   if(!covers(K) && R.days.length){ const part = R.days.includes(K), rg = S.docs.map(d => `${fTS(d.from)} đến ${fTS(d.to)}`).join('; ');
     return `<div class="rp-m bad"><b>${part ? `File chưa đủ kíp ${fmtDM(K)}.` : `File không phải của kíp ${fmtDM(K)}.`}</b><br>File có số liệu từ ${rg}. Kíp ${fmtDM(K)} cần báo cáo từ ${rngTxt(K)}. Chưa ghi gì vào số liệu.<br>${part ? 'Xuất lại báo cáo đúng khoảng giờ, hoặc tải thêm file phần còn thiếu.' : 'Chọn lại đúng file.'}</div>${full.length ? `<p class="hint" style="margin:10px 0 6px">Nếu đang mở nhầm ngày, chuyển sang kíp có trong file:</p><div class="row">${full.map(d => `<button type="button" class="btn" data-rp="day" data-v="${d}">Kíp ${fmtDM(d)}</button>`).join('')}</div>` : ''}`; }
   let h = '';
-  R.early.forEach(d => h += `<div class="rp-m warn">File ${esc(d.name)} in lúc ${fTS(d.printed)}, khi kíp ${fmtDM(K)} chưa kết thúc. Người ra sau giờ đó chưa có trong số liệu.</div>`);
   const od = odds(K, R); if(od.length) h += `<div class="rp-m warn"><b>Xem lại file trước khi ghi.</b><br>${od.join('<br>')}<br>Kiểm tra bộ lọc, xuất lại báo cáo rồi tải lên. Công cụ tự gộp, không đếm trùng.</div>`;
   /* bệnh cũ */
   const cu = cuOf(K, 'cc').v, pd = fmtDM(addDays(K, -1)), left = R.old.filter(x => !x.v).length;
@@ -2247,11 +2249,26 @@ function undo(){
   r.cc = JSON.parse(u.before); r.updated = Date.now(); S.undo = null; save(); rerender(); toast('Đã trả lại số liệu trước khi ghi');
 }
 document.addEventListener('click', e => { const b = e.target.closest('button[data-rp]'); if(!b) return; const d = b.dataset;
+  if(d.rp === 'rm' || d.rp === 'rmAll'){ const D = d.rp === 'rm' ? S.docs.splice(+d.i, 1) : S.docs.splice(0); S.msg = d.rp === 'rm' ? S.msg.filter(m => !D.some(x => m[1].startsWith(x.name + ':'))) : []; rerender(); toast(D.length > 1 ? 'Đã gỡ tất cả file' : 'Đã gỡ file'); return; }
   if(d.rp === 'toggle'){ S.open = !S.open; rerender(); } else if(d.rp === 'ans'){ S.ans[aKey(d.q, d.id)] = d.v; rerender(); } else if(d.rp === 'day') setSD(d.v);
   else if(d.rp === 'write') write(); else if(d.rp === 'undo') undo(); });
 document.addEventListener('change', e => { const t = e.target; if(t.id === 'rpFile'){ const F = [...t.files]; if(F.length) load(F); } else if(t.dataset && t.dataset.rp === 'old'){ S.ans[aKey('old', t.dataset.id)] = t.value; rerender(); } else if(t.dataset && t.dataset.rp === 'tick'){ S.off[SD + '|' + t.dataset.v] = !t.checked; rerender(); } });
 const btn = () => `<button type="button" class="${S.open ? 'b2' : 'b1'}" data-rp="toggle" aria-expanded="${S.open}">${S.open ? 'Đóng bộ đếm' : li('up', 22, 2.3) + 'Tải lên file báo cáo'}</button>`;
-return { html, btn, calc, S };
+/* các lỗi của bộ đếm ở kíp đang mở, để robot Mon báo: [mức, tiêu đề, giải thích, vị trí file có thể gỡ] */
+function issues(){
+  const I = S.msg.filter(m => m[0] === 'bad').map(m => ['bad', 'File tải lên không dùng được', m[1], -1]); if(!S.docs.length || S.busy) return I;
+  const K = SD, a = new Date(K + 'T07:00:00').getTime(), z = new Date(addDays(K, 1) + 'T07:00:00').getTime();
+  if(!covers(K)){ const part = S.docs.some(d => d.from < z && d.to > a);
+    I.push(['bad', part ? `File tải lên chưa đủ kíp ${fmtDM(K)}` : `Tải nhầm file, không phải kíp ${fmtDM(K)}`, `File có số liệu từ ${S.docs.map(d => `${fTS(d.from)} đến ${fTS(d.to)}`).join('; ')}. Kíp ${fmtDM(K)} cần từ ${rngTxt(K)}.`, S.docs.length === 1 ? 0 : -1]); return I; }
+  S.docs.forEach((d, i) => { if(d.to <= a || d.from >= z) I.push(['warn', `Có file thừa, không thuộc kíp ${fmtDM(K)}`, `${d.name}: từ ${fTS(d.from)} đến ${fTS(d.to)}. File này không được đếm vào kíp đang mở, nên gỡ ra cho khỏi nhầm.`, i]); });
+  const R = calc(); odds(K, R).forEach(t => I.push(['warn', 'File tải lên có thể thiếu người', t, -1]));
+  const cu = cuOf(K, 'cc').v; if(R.old.length > cu) I.push(['warn', `Bệnh cũ: danh sách có ${R.old.length} người, số ghi là ${cu}`, `Kiểm tra lại số liệu kíp ${fmtDM(addDays(K, -1))}.`, -1]);
+  if(!R.wait){ const vl = k => willSet(R, k) ? R.N[k] : cur(k), aft = cu + vl('moi') - ['rv','ck','cv','tron','tvn','tvng'].reduce((s, k) => s + vl(k), 0);
+    if(aft !== R.nCon) I.push(['bad', `Cấp cứu còn ${aft} nhưng đếm theo tên có ${R.nCon}`, 'Số sẽ ghi và số đếm được trong file đang lệch. Xem bảng so trong bộ đếm.', -1]); }
+  return I;
+}
+function drop(i){ const D = S.docs.splice(i, 1); S.msg = S.msg.filter(m => !D.some(x => m[1].startsWith(x.name + ':'))); rerender(); toast('Đã gỡ file'); }
+return { html, btn, calc, issues, drop, S };
 })();
 
 /* danh sách chỉ mở sẵn dòng trống khi cần ghi tên: bệnh còn cấp cứu luôn mở, các danh sách khác mở khi số lượt > 0 */
@@ -3359,6 +3376,7 @@ function auditH(h){
 function auditStats(D){
   const I = [], r = DB.daily[D], bh = bsOfDay(D), add = (lv, title, text, acts) => I.push({ lv, title, text, acts:acts || [] });
   const openBS = bh ? [['Mở phiếu bác sĩ', () => openH(bh.id)]] : [];
+  if(view === 'stats' && D === SD) RP.issues().forEach(([lv, t, x, i]) => add(lv, t, x, [['Xem bộ đếm', () => { if(!RP.S.open){ RP.S.open = true; rerender(); } const e = document.querySelector('.rp'); if(e) e.scrollIntoView({ behavior:'smooth', block:'start' }); }]].concat(i >= 0 ? [['Gỡ file này', () => RP.drop(i)]] : [])));
   if(D >= AUTO_FROM && !bh && D <= reportDay()) add('warn', `Chưa có phiếu bác sĩ kíp ${fmtDM(D)}`, 'Số liệu HSTC không tự đếm được: lập phiếu bác sĩ, hoặc gõ tay các ô HSTC.');
   if(bh) auditH(bh).filter(x => x.lv !== 'info').forEach(x => { x.title = 'Phiếu BS: ' + x.title; I.push(x); });
   if(!r) return I;
@@ -3429,7 +3447,7 @@ function renderAudit(){ auditPanel(); renderRobot(); }
 function auditPanel(){
   const app = $('#app'); let w = $('#auWrap');
   if(!app || !(view === 'stats' || (view === 'edit' && cur))){ if(w) w.remove(); document.body.classList.remove('au-dock'); AU.html = ''; return; }
-  const L = AU.list = view === 'edit' ? auditH(cur) : auditStats(SD);
+  const L = AU.list = view === 'edit' ? auditH(cur) : auditStats(SD); if(view === 'stats' && !L.length) AU.open = null;   /* sửa hết lỗi thì đóng khung, lần sau Mon lại báo bằng bong bóng */
   const nb = L.filter(x => x.lv === 'bad').length, n = nb + L.filter(x => x.lv === 'warn').length;
   const open = L.length > 0 && AU.open === true;   /* trang số liệu: robot báo, bấm robot mới mở khung này; trong phiếu: bấm nút */
   document.body.classList.toggle('au-dock', open && auDock());
@@ -3472,7 +3490,9 @@ function renderRobot(){
   RB.go = inF ? [] : rbFind(); const n = RB.n = RB.go.reduce((s, x) => s + x.T.length, 0);
   if(RB.view !== view){ const far = !['home', 'stats', 'edit'].includes(RB.view); RB.view = view; if(far && !rbCalm()){ RB.x = innerWidth < 900 ? 110 : -230; setTimeout(() => rbMove(0, 1300), 60); RB.in = 900; } else if(RB.x && !inF) setTimeout(() => rbMove(0), 60); if(inF){ clearTimeout(RB.t); RB.st = ''; RB.in = 0; } else { RB.mood = ''; rbHello(); } }
   /* vừa phát sinh lỗi mới khi đang nhập ở trang số liệu: ngừng gõ 1,2 giây thì robot báo bằng bong bóng */
-  if(v0 === view && view === 'stats' && d0 === SD && n > n0 && !RB.st) RB.nw = true;
+  const fl = view === 'stats' ? RB.go.flatMap(x => x.T).filter(x => /[Ff]ile/.test(x)).join('|') : '';   /* tải nhầm file khác thì báo lại dù số lỗi không đổi */
+  if(v0 === view && view === 'stats' && d0 === SD && (n > n0 || fl && fl !== RB.fl) && !RB.st) RB.nw = true;
+  RB.fl = fl;
   if(RB.nw){ clearTimeout(RB.nt); if(!n || view !== 'stats') RB.nw = false; else RB.nt = setTimeout(() => { RB.nw = false; if(view === 'stats' && RB.n && !RB.st && !document.querySelector('.au-panel,.mod')){ rbHello(); renderRobot(); } }, 1200); }
   if(RB.st === 'ls' && !n){ clearTimeout(RB.t); RB.st = ''; }
   const panel = !!document.querySelector('.au-panel'), st = panel ? '' : RB.st;
