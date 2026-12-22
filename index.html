@@ -596,6 +596,9 @@ main{max-width:1560px;margin:0 auto;padding:18px 26px 84px;display:flex;flex-dir
 /* ---- trang chủ ---- */
 .notice{background:var(--gold);color:#3B2700;border-radius:var(--r);padding:14px 22px;margin:0;text-align:left;display:flex;align-items:baseline;gap:14px}
 .notice small{font-size:15px;font-weight:700;flex:none}.notice p{margin:0;font-size:18px;line-height:1.4;font-weight:600;text-wrap:pretty}
+.notice p{flex:1}.nb{flex:none;display:flex;align-items:center;gap:8px;align-self:center}.nb i{font-style:normal;font-size:14px}.nb .btn{background:rgba(255,255,255,.75);color:#3B2700}
+.notice0{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;border:1.5px dashed var(--line);border-radius:16px;padding:6px 8px 6px 18px;color:var(--muted);font-size:14px}
+.mod .tbx{flex:none;min-height:96px;font:500 16px/1.5 'Be Vietnam Pro',sans-serif}
 .shift{flex:0 1 430px;width:430px;max-width:100%;background:var(--side);color:#fff;border-radius:18px;padding:12px 18px 11px;display:flex;flex-direction:column;gap:9px}
 .shift>div:first-child{display:flex;justify-content:space-between;gap:10px;font-weight:600}.shift b{font-weight:600}.shift .lf{color:#FFD27A}
 .tline{height:10px;border-radius:5px;background:var(--side2)}.tline i{display:block;height:10px;border-radius:5px 0 0 5px;background:#7FC4C4;position:relative;min-width:3px}.tline i::after{content:'';position:absolute;right:-3px;top:-4px;width:5px;height:18px;border-radius:3px;background:var(--gold)}
@@ -743,7 +746,7 @@ body.au-dock main{margin-left:auto}
   .hd-r .b1{background:var(--gold);color:#3B2700;flex:1}.hd-r .b2{background:var(--side2);color:#fff;flex:1}.hd-r .b1,.hd-r .b2{min-height:46px;padding:0 12px}.hd .dnav{flex:1 1 100%;order:-1}.hd .dnav input,.hd .dnav b{flex:1;text-align:center}.hd .sw{flex:1 1 100%;order:-2}.hd .sw button{flex:1;padding:0 4px}.hd .sw{background:var(--side2)}.hd .sw button{color:#fff}.hd .sw button[aria-pressed=true]{color:var(--pri)}
   .dnav{color:var(--ink)}.shift{padding:4px 0 0;width:100%}
   main{padding:16px 14px 100px;gap:14px}.card{padding:15px 16px 16px}
-  .notice{display:block;padding:13px 16px}.notice p{font-size:17px}
+  .notice{display:block;padding:13px 16px}.nb{margin-top:9px;flex-wrap:wrap}.notice p{font-size:17px}
   .tiles,.tiles.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding-right:4px}.tiles>*,.tiles>.slot{grid-column:auto}.tiles.two>:only-child{grid-column:1/-1}
   .slot{flex-direction:column;justify-content:center;text-align:center;gap:7px;padding:16px 8px 13px}.slot>span{flex:none}.tile span b{font-size:17px}.tile.in{grid-column:1/-1;flex-direction:row;justify-content:flex-start;min-height:66px;padding:8px 16px}.tile.in>b{font-size:17px}.tile.con{padding:14px 12px}
   .kt thead{display:none}.kt,.kt tbody{display:block}.kt tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--hl)}.kt th,.kt td,.kt td:nth-child(n+3){border:0;padding:0;width:auto}.kt td:nth-child(2){text-align:right;font-size:14px}.kt td:nth-child(3):last-child{grid-column:1/-1}
@@ -1652,15 +1655,35 @@ function dayLabel(iso){
 
 
 /* ================= TRANG CHỦ: 2 MỤC LỚN ================= */
-/* Bảng thông báo ở trang chủ: tự ẩn khi qua giờ "den". Thông báo mới: thay "text" và "den" (giờ Việt Nam) */
-const NOTICE = { text:'Số liệu Cấp cứu đã có bộ đếm từ file báo cáo. Mỗi tua cần ghi đủ tên ở mục “Bệnh còn cấp cứu” để tua sau đếm đúng.', den:'2027-01-05T07:00:00+07:00' };
+/* ================= KHUNG THÔNG BÁO TRANG CHỦ =================
+   Quản trị viên tự viết, sửa, gỡ ngay ở trang chủ; cả khoa thấy, tự ẩn khi hết hạn. Không có thông báo thì khung không hiện.
+   Lưu chung kho với số liệu ngày, dưới một ngày không bao giờ dùng đến, để không phải sửa quy tắc bảo mật của Firebase. */
+const TB_ID = '2099-12-31';
+const TB_HAN = [['1','1 ngày'],['3','3 ngày'],['7','7 ngày'],['30','30 ngày'],['0','Đến khi tôi gỡ']];
+const tbNow = () => { const t = (DB.daily[TB_ID] || {}).tb; return t && filled(t.text) && (!t.den || t.den > Date.now()) ? t : null; };
 let noticeT = null;
 function noticeHTML(){
-  const left = new Date(NOTICE.den).getTime() - Date.now(); clearTimeout(noticeT);
-  if(!NOTICE.text || !(left > 0)) return '';
-  if(left < 2e9) noticeT = setTimeout(() => { const el = document.getElementById('notice'); if(el) el.remove(); }, left);   /* trang đang mở cũng tự gỡ */
-  return `<div class="notice" id="notice" role="status"><small>Thông báo</small><p>${esc(NOTICE.text)}</p></div>`;
+  clearTimeout(noticeT); const t = tbNow();
+  if(!t) return ME.admin ? `<div class="notice0"><span>Khung thông báo đang trống, khoa không thấy khung này.</span><button type="button" class="btn sm" data-act="tbEdit">Viết thông báo</button></div>` : '';
+  const left = t.den ? t.den - Date.now() : 0; if(left > 0 && left < 2e9) noticeT = setTimeout(() => { if(view === 'home') refreshView(); }, left + 50);   /* trang đang mở cũng tự gỡ */
+  return `<div class="notice" id="notice" role="status"><small>Thông báo</small><p>${esc(t.text)}</p>${ME.admin ? `<span class="nb"><i>${t.den ? 'Tự ẩn ' + fmtTS(t.den) : 'Hiện đến khi gỡ'}</i><button type="button" class="btn sm" data-act="tbEdit">Sửa</button><button type="button" class="btn sm" data-act="tbDel">Gỡ</button></span>` : ''}</div>`;
 }
+function tbSave(tb){ const r = DB.daily[TB_ID] || (DB.daily[TB_ID] = { date:TB_ID, created:Date.now() }); r.tb = tb; r.updated = Date.now(); persistNow(); if(view === 'home') rerender(); }
+function tbEdit(){
+  if(!ME.admin) return; const t = tbNow() || {}, w = document.createElement('div'); w.className = 'mod'; let han = t.text && !t.den ? '0' : '3';
+  w.innerHTML = `<div class="box" style="max-width:560px" role="dialog" aria-label="Thông báo trang chủ"><b style="font-size:18px">Thông báo ở trang chủ</b>
+    <label class="f"><span>Nội dung, tối đa 200 chữ cái</span><textarea class="tbx" maxlength="200" rows="3" placeholder="Ví dụ: Từ 1/1, mỗi tua nhập số liệu trước 7:30">${esc(t.text || '')}</textarea></label>
+    <div class="f"><span>Tự ẩn sau, tính từ lúc bấm Hiện thông báo</span><div class="seg">${TB_HAN.map(([v, l]) => `<button type="button" data-h="${v}" class="${v === han ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-x>Hủy</button><button type="button" class="btn pri" data-ok>Hiện thông báo</button></div></div>`;
+  document.body.appendChild(w); const x = w.querySelector('textarea'); x.focus();
+  w.addEventListener('click', e => {
+    const h = e.target.closest('[data-h]'); if(h){ han = h.dataset.h; w.querySelectorAll('[data-h]').forEach(b => b.classList.toggle('on', b === h)); return; }
+    if(e.target === w || e.target.closest('[data-x]')){ w.remove(); return; }
+    if(e.target.closest('[data-ok]')){ const s = x.value.replace(/\s+/g, ' ').trim(); if(!s){ toast('Chưa ghi nội dung thông báo'); x.focus(); return; }
+      w.remove(); tbSave({ text:s, den:+han ? Date.now() + han * 864e5 : 0 }); toast('Cả khoa sẽ thấy thông báo này ở trang chủ'); }
+  });
+}
+async function tbDel(){ if(!ME.admin || !await ask('Gỡ thông báo khỏi trang chủ của cả khoa?', 'Gỡ thông báo')) return; tbSave({ text:'', den:0 }); toast('Đã gỡ thông báo'); }
 /* ================= TRANG CHỦ ================= */
 function mainHTML(){
   const rd = reportDay(), nw = kipNow(), days = kipDays().filter(d => d !== rd).slice(0, nw ? 3 : 5);
@@ -3435,6 +3458,7 @@ document.addEventListener('click', e => {
     allCases(){ CF = ''; go('cases'); },
     nav(){ const v = b.dataset.v; if(v === 'home') goMain(); else if(v === 'bs' || v === 'dd') openPart(v); else if(v === 'report') openReport(); else go(v); },
     dayStats(){ setSDquiet(b.dataset.v); go('stats'); loadBoth(addDays(mondayOf(SD), -14)).then(ch => { if(ch && view === 'stats') rerender(); }); },
+    tbEdit, tbDel,
     d7(){ D7 = b.dataset.v; rerender(); },
     optT(){ OPT = !OPT; rerender(); },
     sec(){ goSec(b.dataset.v); },
