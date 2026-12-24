@@ -752,6 +752,11 @@ body.au-dock main{margin-left:auto}
 .lcs{display:flex;flex-wrap:wrap;gap:8px}.lc{border:2px solid transparent;border-radius:12px;background:var(--pri-soft);color:var(--ink);font:600 15px/1.2 'Be Vietnam Pro',sans-serif;padding:8px 14px;min-height:42px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}.lc b{font-size:18px;color:var(--pri)}.lc[aria-pressed=true]{border-color:var(--pri2);background:var(--card)}.lc:hover{filter:brightness(.97)}
 .mod .locb{height:calc(88vh / var(--z,1))}.locb .oldl{flex:1}.locb .old1 small{display:block;color:var(--muted);font-size:14px;margin-top:3px}.locq{width:100%;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .locc{display:flex;align-items:center;gap:14px;padding:14px 20px}.locc>div{flex:1;min-width:0}.locc b{font-size:17px}.locc p{margin:3px 0 0;color:var(--muted);font-size:15px}.locc .btn{flex:none}
+.lrt{display:flex;flex-direction:column;align-items:flex-end;gap:7px}.lrt .btn{min-height:36px;padding:5px 14px}.old1.chg{background:var(--amb-soft);padding-left:10px;padding-right:10px;border-radius:10px}.old1.gone b,.old1.gone p{text-decoration:line-through;color:var(--muted)}.old1 small.cg{color:#7A4B00!important;font-weight:600}
+.locs{display:flex;gap:10px}.locs .btn{flex:none}.lsf{align-items:center;flex-wrap:wrap}.lsn{flex:1;font-weight:600;color:#7A4B00;font-size:15px;min-width:150px}
+.led{grid-template-columns:minmax(0,1fr) 96px;background:var(--card2);border-radius:14px;padding:14px;margin:8px 0;border:2px solid var(--pri2);gap:11px}.led label{display:block;grid-column:1/-1}.led .lnm{grid-column:1}.led .lag{grid-column:2}.led label span{display:block;font-size:14px;color:var(--muted);margin:0 0 4px}.led input,.led select,.led textarea{width:100%;font:500 16px/1.4 'Be Vietnam Pro',sans-serif;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}.led .hint,.led .row{grid-column:1/-1;margin:0}.led .row{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}.led .del{color:var(--red);margin-right:auto}
+.rp-q small{color:var(--muted)}
+@media (max-width:560px){.locb .lcs{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px 4px}.locb .lc{flex:none}.old1:not(.led) .lrt{grid-column:2;flex-direction:row;justify-content:space-between;width:100%;align-items:center}.old1.led{grid-template-columns:minmax(0,1fr) 84px}.locs{flex-wrap:nowrap}.locs .btn{padding-left:12px;padding-right:12px}}
 /* ---- robot soát lỗi ---- */
 .rb{position:fixed;left:0;bottom:106px;width:262px;z-index:34;pointer-events:none}.rb>*{pointer-events:auto}
 .v-home .sb nav,.v-stats .sb nav{padding-bottom:152px;flex:1 0 auto}
@@ -2083,6 +2088,7 @@ async function readPdf(buf, onP) {
 /* ---- hiểu từng dòng ---- */
 /* người bệnh chưa mất thì "xin về", kể cả nặng, tính là ra viện */
 function classify(o){
+  if(o.ov) return o.ov;   /* kết quả đã sửa tay */
   const t = nod(o.status) + ' | ' + nod(o.result), s = nod(o.status);
   if(/tron vien|\btron\b|bo ve|bo vien/.test(s)) return 'tron';
   if(/chuyen (vien|tuyen|bv|benh vien)/.test(s)) return 'cv';
@@ -2114,7 +2120,7 @@ function mkDoc(name, G, raw){
 }
 
 /* ---- trạng thái: chỉ giữ trong bộ nhớ của trang ---- */
-const S = { open:false, docs:[], msg:[], busy:'', ans:{}, off:{}, undo:null };
+const S = { open:false, docs:[], msg:[], busy:'', ans:{}, off:{}, undo:null, ed:{} };
 const FLD = [['moi','Bệnh mới'],['rv','Ra viện'],['ck','Chuyển khoa'],['cv','Chuyển viện'],['tron','Trốn'],['tvn','Tử vong (nội viện)'],['tvng','Tử vong (ngoại viện)']];
 const LST = [['er','Bệnh còn cấp cứu'],['cvl','Bệnh chuyển viện'],['tronl','Bệnh trốn viện']];
 const aKey = (k, id) => (k === 'edge' ? '' : SD) + '|' + k + '|' + id;   /* câu hỏi sát 7:00 gắn với lượt, dùng chung cho mọi kíp */
@@ -2147,15 +2153,16 @@ function odds(K, R){ const o = [], n = R.moi.length, rv = R.moi.filter(x => ['rv
   return o; }
 const rngTxt = d => `07:00 ${fmtDM(d)} đến 06:59 ${fmtDM(addDays(d, 1))}`;
 function calc(){
-  const K = SD, all = recs(), Q = [];
+  const K = SD, gone = [], all = edApply(K, recs(), gone), Q = [], sv0 = locSaved(K);
+  const was = o => (sv0 && sv0.L.find(x => x.tin === o.tin && nod(x.name) === nod(o.name))) || {};   /* lần ghi trước chọn gì, chỉ để nhắc */
   const near7 = o => { const d = new Date(o.tin); return kipOfTs(o.tin) === K && d.getHours() === 7 && d.getMinutes() < 10; };
-  const kin = o => near7(o) && A('edge', o.id) === 'cu' ? addDays(K, -1) : kipOfTs(o.tin), kout = o => o.tout ? kipOfTs(o.tout) : '';
+  const kin = o => near7(o) && A('edge', o.id) === 'cu' ? addDays(K, -1) : kipOfTs(o.tin), kout = o => o.ov ? (o.ov === 'con' ? '' : K) : o.tout ? kipOfTs(o.tout) : '';
   const V = all.filter(o => o.tin && !(near7(o) && A('edge', o.id) === 'bo')), cu = V.filter(o => kin(o) < K && (!kout(o) || kout(o) >= K)), old = oldRows(cu, kout), moi = V.filter(o => kin(o) === K), out = V.filter(o => kout(o) === K && kin(o) === K);
   const con = moi.filter(o => kout(o) !== K), N = { moi:moi.length, rv:0, ck:0, cv:0, tron:0, tvn:0, tvng:0 }, G = { cv:[], tron:[] };
-  all.filter(o => o.tin && near7(o)).forEach(o => Q.push({ k:'edge', id:o.id, t:`<b>${esc(o.name)}</b> vào khoa lúc ${fTS(o.tin)}, sát giờ giao kíp. Lượt này tính thế nào?`, op:[['moi','Bệnh mới của kíp này'],['bo','Kíp trước đã tính, bỏ lượt này'],['cu','Bệnh cũ, còn lại từ kíp trước']] }));
+  all.filter(o => o.tin && near7(o)).forEach(o => Q.push({ k:'edge', id:o.id, t:`<b>${esc(o.name)}</b> vào khoa lúc ${fTS(o.tin)}, sát giờ giao kíp. Lượt này tính thế nào?`, h:was(o).s === 'm' ? 'Bệnh mới của kíp này' : '', op:[['moi','Bệnh mới của kíp này'],['bo','Kíp trước đã tính, bỏ lượt này'],['cu','Bệnh cũ, còn lại từ kíp trước']] }));
   out.forEach(o => { let c = classify(o);
     if(!c){ c = A('cls', o.id); Q.push({ k:'cls', id:o.id, t:`<b>${esc(o.name)}</b>: file ghi “${esc([o.status, o.result].filter(Boolean).join(' / '))}”. Tính vào ô nào?`, op:[['rv','Ra viện'],['ck','Chuyển khoa'],['cv','Chuyển viện'],['tron','Trốn'],['tv','Tử vong']] }); }
-    if(c === 'tv'){ c = A('tv', o.id); Q.push({ k:'tv', id:o.id, t:`<b>${esc(o.name)}</b> tử vong. Nội viện hay ngoại viện?`, op:[['tvn','Nội viện'],['tvng','Ngoại viện']] }); }
+    if(c === 'tv'){ c = A('tv', o.id); Q.push({ k:'tv', id:o.id, t:`<b>${esc(o.name)}</b> tử vong. Nội viện hay ngoại viện?`, h:{ tvn:'Nội viện', tvng:'Ngoại viện' }[was(o).v] || '', op:[['tvn','Nội viện'],['tvng','Ngoại viện']] }); }
     if(!c) return; N[c]++; if(G[c]) G[c].push(o); });
   /* cộng chung bệnh cũ vào ô tương ứng của kíp này */
   const oCon = []; old.forEach(x => { if(!x.v) return; if(x.v === 'con'){ oCon.push(x); return; } N[x.v]++; if(G[x.v] && x.name) G[x.v].unshift(x); });
@@ -2174,7 +2181,7 @@ function calc(){
     R.same = R.fill.filter(z => !Object.keys(z.p).length).length; R.fill = R.fill.filter(z => Object.keys(z.p).length); R.extra = have.filter(h => !h.used).map(h => h.x.name); });
   const wait = Q.filter(q => !A(q.k, q.id)).length + old.filter(x => !x.v).length, days = [...new Set(S.docs.flatMap(d => d.days))].sort();
   const end = new Date(addDays(K, 1) + 'T07:00:00').getTime();
-  return { N, old, moi, nCon:con.length + oCon.length, noName:oCon.filter(x => !x.name).length, Q, F, wait, days, odd:moi.filter(o => o.dept && !/^cap cuu/.test(nod(o.dept))) };
+  return { gone, N, old, moi, nCon:con.length + oCon.length, noName:oCon.filter(x => !x.name).length, Q, F, wait, days, odd:moi.filter(o => o.dept && !/^cap cuu/.test(nod(o.dept))) };
 }
 const cur = k => { const x = sec(SD, 'cc')[k]; return filled(x) ? ni(x) : 0; };
 const willSet = (R, k) => R.N[k] !== cur(k) && !S.off[SD + '|' + k];
@@ -2205,10 +2212,11 @@ function body(){
     + R.old.map((x, i) => `<label class="rp-o ${x.v ? '' : 'todo'}"><span><b>${x.name ? esc(upperName(x.name)) : `Người thứ ${i + 1}, kíp ${pd} chưa ghi tên`}</b>${x.age ? ', ' + esc(x.age) + ' tuổi' : ''}${x.dx ? `<small>${esc(x.dx)}</small>` : ''}${x.fileOnly ? `<small class="ex">Có trong file, chưa có tên ở danh sách kíp ${pd}</small>` : ''}</span><select data-rp="old" data-id="${esc(x.id)}"><option value="">Chọn kết quả</option>${OUTS.map(([v, l]) => `<option value="${v}"${x.v === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
   if(R.old.length > cu) h += `<div class="rp-m warn">Bảng có ${R.old.length} người nhưng Hiện còn kíp ${pd} là ${cu}. Kiểm tra lại số liệu kíp ${pd} trước khi ghi.</div>`;
   /* câu hỏi */
-  if(R.Q.length) h += `<h4>Cần hỏi lại</h4>` + R.Q.map(q => `<div class="rp-q ${A(q.k, q.id) ? '' : 'todo'}"><p>${q.t}</p><div class="row">${q.op.map(([v, l]) => `<button type="button" class="btn sm ${A(q.k, q.id) === v ? 'pri' : ''}" data-rp="ans" data-q="${esc(q.k)}" data-id="${esc(q.id)}" data-v="${v}" aria-pressed="${A(q.k, q.id) === v}">${esc(l)}</button>`).join('')}</div></div>`).join('');
+  if(R.Q.length) h += `<h4>Cần hỏi lại</h4>` + R.Q.map(q => `<div class="rp-q ${A(q.k, q.id) ? '' : 'todo'}"><p>${q.t}${q.h ? ` <small>Lần ghi trước chọn: ${q.h}.</small>` : ''}</p><div class="row">${q.op.map(([v, l]) => `<button type="button" class="btn sm ${A(q.k, q.id) === v ? 'pri' : ''}" data-rp="ans" data-q="${esc(q.k)}" data-id="${esc(q.id)}" data-v="${v}" aria-pressed="${A(q.k, q.id) === v}">${esc(l)}</button>`).join('')}</div></div>`).join('');
+  if(!R.Q.some(q => q.k === 'edge' || q.k === 'tv')) h += '<p class="hint rp-no">Đã kiểm tra: file không có ca vào khoa sát giờ giao kíp (7:00 đến 7:10) hay ca tử vong cần hỏi lại.</p>';
   /* bảng so */
   const minus = ['rv','ck','cv','tron','tvn','tvng'], val = k => willSet(R, k) ? R.N[k] : cur(k), after = cu + val('moi') - minus.reduce((s, k) => s + val(k), 0);
-  if(K >= LOC_FROM) h += `<h4>Kết quả đã lọc từ file</h4><p class="hint">Bấm vào từng ô để xem tên trước khi ghi số.</p><div class="lcs">${locChips(locOf(R), 'data-rp="loc" data-v')}</div>`;
+  if(K >= LOC_FROM) h += `<h4>Kết quả đã lọc từ file</h4><p class="hint">Bấm vào từng ô để xem tên và sửa trước khi ghi số.${S.ed[K] && Object.keys(S.ed[K].p).length + S.ed[K].add.length ? ` <b>Đã sửa tay ${Object.keys(S.ed[K].p).length + S.ed[K].add.length} người.</b>` : ''}</p><div class="lcs">${locChips(locOf(R), 'data-rp="loc" data-v')}</div>`;
   h += `<h4>So số liệu kíp ${fmtDM(K)}</h4><table class="rp-t"><thead><tr><th>Ô</th><th>Đếm được</th><th>Đang ghi</th><th>Lấy số này</th></tr></thead><tbody>
     <tr class="${R.old.length !== cu ? 'df' : ''}"><td>Bệnh cũ</td><td><b>${R.old.length}</b></td><td>${cu}</td><td><small>tự lấy từ kíp trước</small></td></tr>
     ${FLD.map(([k, l]) => { const df = R.N[k] !== cur(k); return `<tr class="${df ? 'df' : ''}"><td>${l}</td><td><b>${R.N[k]}</b></td><td>${cur(k)}</td><td>${df ? `<input type="checkbox" data-rp="tick" data-v="${k}" ${willSet(R, k) ? 'checked' : ''} aria-label="Lấy số ${l} vừa đếm">` : '<small>khớp</small>'}</td></tr>`; }).join('')}
@@ -2237,7 +2245,7 @@ async function load(files){
       else if(d.other) S.msg.push(['bad', `${f.name}: báo cáo của “${d.other}”, không phải khoa Cấp cứu. Không dùng file này.`]);
       else if(!d.days.length) S.msg.push(['bad', f.name + ': không đọc được khoảng ngày của báo cáo.']);
       else if(d.tot !== d.L.length) S.msg.push(['bad', `${f.name}: báo cáo ghi ${d.tot} lượt nhưng đọc được ${d.L.length}. Không dùng file này.`]);
-      else { addDoc(d); S.msg.push(['ok', `${f.name}: đọc đủ ${d.L.length}/${d.tot} lượt.`]); }
+      else { d.L.forEach(o => ['edge', 'tv'].forEach(k => delete S.ans[aKey(k, o.id)])); Object.keys(S.ed).forEach(k => { if(!S.ed[k].u) delete S.ed[k]; }); addDoc(d); S.msg.push(['ok', `${f.name}: đọc đủ ${d.L.length}/${d.tot} lượt.`]); }
     } catch(e){ S.msg.push(['bad', f.name + ': ' + (e && e.name === 'PasswordException' ? 'file có mật khẩu.' : (e && e.message || 'không đọc được file.'))]); } }
   S.busy = ''; rerender();
 }
@@ -2252,14 +2260,15 @@ async function write(){
   const had = !!DB.daily[K], r = recOf(K, true), before = JSON.stringify(r.cc);
   ks.forEach(([k]) => { r.cc[k] = String(R.N[k]); });
   LST.forEach(([lk]) => { const f = R.F[lk]; f.fill.forEach(z => Object.assign(z.x, z.p)); if(f.add.length) r.cc[lk] = (r.cc[lk] || []).filter(rowFilled).concat(f.add.map(o => Object.assign({ name:upperName(o.name), age:o.age, dx:o.dx }, lk === 'cvl' ? { dest:o.dest || '', why:'' } : lk === 'tronl' ? { why:'' } : {}))); });
-  if(nS) r.cc.loc = [Date.now(), cl(ME.name || ME.email), cl(S.docs.map(d => d.name).join(', '))].join('\t') + '\n' + locRows(locOf(R));
+  if(nS) r.cc.loc = [Date.now(), cl(ME.name || ME.email), cl(S.docs.map(d => d.name).join(', '))].join('\t') + '\n' + locRows(locAll(R));
   r.cc.cuKq = R.old.map(x => ({ k:x.id, v:x.v }));   /* nhớ kết quả bệnh cũ đã chọn, mở lại không phải chọn từ đầu */
-  r.updated = Date.now(); S.undo = { d:K, before, after:JSON.stringify(r.cc), had }; save(); rerender(); toast('Đã ghi số liệu kíp ' + fmtDM(K));
+  r.updated = Date.now(); S.undo = { d:K, before, after:JSON.stringify(r.cc), had }; delete S.ed[K]; save(); rerender(); toast('Đã ghi số liệu kíp ' + fmtDM(K));
 }
-function undo(){
+async function undo(){
   const u = S.undo, r = u && DB.daily[u.d]; if(!r) return;
+  if(!S.open && await choose(`Hoàn tác lần lưu vừa rồi của kíp ${fmtDM(u.d)}?\nSố và danh sách trở lại như trước khi lưu.`, ['Hoàn tác', 'Không']) !== 0) return;
   if(JSON.stringify(r.cc) !== u.after){ toast('Số liệu đã được sửa thêm sau khi ghi, không hoàn tác được'); return; }
-  r.cc = JSON.parse(u.before); r.updated = Date.now(); S.undo = null; save(); rerender(); toast('Đã trả lại số liệu trước khi ghi');
+  r.cc = JSON.parse(u.before); r.updated = Date.now(); delete S.ed[u.d]; S.undo = null; save(); rerender(); toast('Đã trả lại số liệu trước khi ghi');
 }
 document.addEventListener('click', e => { const b = e.target.closest('button[data-rp]'); if(!b) return; const d = b.dataset;
   if(d.rp === 'rm' || d.rp === 'rmAll'){ const D = d.rp === 'rm' ? S.docs.splice(+d.i, 1) : S.docs.splice(0); S.msg = d.rp === 'rm' ? S.msg.filter(m => !D.some(x => m[1].startsWith(x.name + ':'))) : []; rerender(); toast(D.length > 1 ? 'Đã gỡ tất cả file' : 'Đã gỡ file'); return; }
@@ -2282,26 +2291,87 @@ function issues(){
   return I;
 }
 function drop(i){ const D = S.docs.splice(i, 1); S.msg = S.msg.filter(m => !D.some(x => m[1].startsWith(x.name + ':'))); rerender(); toast('Đã gỡ file'); }
-/* danh sách đã lọc: mỗi người một dòng, lưu thành một chuỗi trong cc.loc để đồng bộ nguyên khối.
-   dòng đầu: giờ ghi, người ghi, tên file. Các dòng sau: m (bệnh mới) hoặc c (bệnh cũ), kết quả, tên, tuổi, chẩn đoán, giờ vào, giờ ra */
+/* ---- danh sách đã lọc từ file: xem, sửa, lưu ----
+   mỗi người một dòng, lưu thành một chuỗi trong cc.loc để đồng bộ nguyên khối.
+   dòng đầu: giờ ghi, người ghi, tên file, giờ sửa, người sửa.
+   các dòng sau: m (bệnh mới), c (bệnh cũ) hoặc x (đã bỏ), kết quả, tên, tuổi, chẩn đoán, giờ vào, giờ ra, cờ e (đã sửa) / a (thêm tay) */
 const cl = t => String(t == null ? '' : t).replace(/[\t\n\r]+/g, ' ').trim();
-function locOf(R){ const K = SD;
-  return R.old.map(x => ({ s:'c', v:x.v, name:x.name ? upperName(x.name) : '', age:x.age, dx:x.dx, tin:x.o ? x.o.tin : 0, tout:x.o ? x.o.tout : 0 }))
-    .concat(R.moi.map(o => { let v = 'con'; if(o.tout && kipOfTs(o.tout) === K){ v = classify(o) || A('cls', o.id) || ''; if(v === 'tv') v = A('tv', o.id) || ''; } return { s:'m', v, name:upperName(o.name), age:o.age, dx:o.dx, tin:o.tin, tout:o.tout }; })); }
-const locRows = L => L.map(x => [x.s, x.v, cl(x.name), cl(x.age), cl(x.dx).slice(0, 300), x.tin || '', x.tout || ''].join('\t')).join('\n');
+const inOut = o => { if(o.ov) return o.ov; if(!o.tout || kipOfTs(o.tout) !== SD) return 'con'; const v = classify(o) || A('cls', o.id) || ''; return v === 'tv' ? A('tv', o.id) || '' : v; };
+function locOf(R){
+  return R.old.map(x => ({ id:x.id, s:'c', v:x.v, name:x.name ? upperName(x.name) : '', age:x.age, dx:x.dx, tin:x.o ? x.o.tin : 0, tout:x.o ? x.o.tout : 0, f:'' }))
+    .concat(R.moi.map(o => ({ id:o.id, s:'m', v:inOut(o), name:upperName(o.name), age:o.age, dx:o.dx, tin:o.add ? 0 : o.tin, tout:o.add ? 0 : o.tout, f:o.add ? 'a' : o.f || '' }))); }
+const locRows = L => L.map(x => [x.s, x.v, cl(x.name), cl(x.age), cl(x.dx).slice(0, 300), x.tin || '', x.tout || '', x.f || ''].join('\t')).join('\n');
+const locAll = R => locOf(R).concat(R.gone.map(o => ({ s:'x', v:'', name:upperName(o.name), age:o.age, dx:'', tin:o.tin, tout:o.tout, f:'e' })));
 const LOC_FROM = '2026-12-23';   /* xem bệnh cũ và lưu danh sách đã lọc: bắt đầu từ kíp này */
-const locNew = R => SD >= LOC_FROM && locRows(locOf(R)) !== String(sec(SD, 'cc').loc || '').split('\n').slice(1).join('\n');
-function locSaved(d){ const t = String(sec(d, 'cc').loc || ''); if(!t) return null; const [h, ...B] = t.split('\n'), [at, by, f] = h.split('\t');
-  return { d, at:+at, by:by || '', f:f || '', L:B.filter(Boolean).map(z => { const [s, v, name, age, dx, tin, tout] = z.split('\t'); return { s, v, name, age, dx, tin:+tin || 0, tout:+tout || 0 }; }) }; }
+const locNew = R => SD >= LOC_FROM && locRows(locAll(R)).split('\n').sort().join('\n') !== String(sec(SD, 'cc').loc || '').split('\n').slice(1).sort().join('\n');
+function locSaved(d){ const t = String(sec(d, 'cc').loc || ''); if(!t) return null; const [h, ...B] = t.split('\n'), [at, by, f, eat, eby] = h.split('\t');
+  const all = B.filter(Boolean).map(z => { const [s, v, name, age, dx, tin, tout, fl] = z.split('\t'); return { s, v, name, age, dx, tin:+tin || 0, tout:+tout || 0, f:fl || '' }; });
+  return { d, raw:t, at:+at, by:by || '', f:f || '', eat:+eat || 0, eby:eby || '', L:all.filter(x => x.s !== 'x'), X:all.filter(x => x.s === 'x') }; }
+/* các sửa tay của kíp K khi đang có file: p = sửa theo lượt, add = người thêm tay. Kíp đã lưu danh sách thì lấy lại các sửa đã lưu, để tải lại file không làm mất */
+function edOf(K, all){
+  if(S.ed[K]) return S.ed[K]; const E = S.ed[K] = { p:{}, add:[], u:false }, sv = locSaved(K); if(!sv) return E;
+  sv.L.concat(sv.X).filter(x => x.f && x.s !== 'c').forEach((x, i) => {
+    if(x.f === 'a'){ E.add.push({ id:'them' + i + '@' + K, name:x.name, age:x.age, dx:x.dx, v:x.v }); return; }
+    const C = all.filter(o => o.tin === x.tin), o = C.length > 1 ? C.find(o => nod(o.name) === nod(x.name)) || C.find(o => (o.tout || 0) === x.tout) : C[0];
+    if(o) E.p[o.id] = x.s === 'x' ? { del:true } : { v:x.v, name:x.name, age:x.age, dx:x.dx }; });
+  return E; }
+function edApply(K, all, gone){
+  const E = edOf(K, all), noon = new Date(K + 'T12:00:00').getTime(), out = [];
+  all.forEach(o => { const p = E.p[o.id]; if(!p){ out.push(o); return; } if(p.del){ gone.push(o); return; } out.push(Object.assign({}, o, { name:p.name, age:p.age, dx:p.dx, ov:p.v, f:'e' })); });
+  E.add.forEach(a => out.push({ id:a.id, name:a.name, age:a.age, dx:a.dx, ov:a.v, add:true, tin:noon, tout:a.v === 'con' ? 0 : noon, status:'', result:'', dept:'Cấp cứu', dest:'' }));
+  return out; }
 const LK = [['m','Bệnh mới'],['c','Bệnh cũ'],['rv','Ra viện'],['ck','Chuyển khoa'],['cv','Chuyển viện'],['tron','Trốn viện'],['tvn','Tử vong nội viện'],['tvng','Tử vong ngoại viện'],['con','Còn cấp cứu'],['','Chưa chọn kết quả']];
 const locPick = (L, k) => k === 'm' || k === 'c' ? L.filter(x => x.s === k) : L.filter(x => x.v === k);
 const locChips = (L, attr) => LK.map(([k, l]) => { const n = locPick(L, k).length; return n ? `<button type="button" class="lc" ${attr}="${k || '0'}"><b>${n}</b>${l}</button>` : ''; }).join('');
-function savedCard(){ const s = locSaved(SD); if(!s) return ''; const n = k => locPick(s.L, k).length;
-  return `<section class="card locc"><div><b>Danh sách đã lọc từ file báo cáo</b><p>${n('m')} bệnh mới, ${n('c')} bệnh cũ. Ghi lúc ${fTS(s.at)}${s.by ? ', ' + esc(s.by) : ''}</p></div><button type="button" class="btn" data-act="loc">Xem danh sách</button></section>`; }
+const LMAP = { con:'er', cv:'cvl', tron:'tronl', tvn:'tvl', tvng:'tvl' }, NK = ['rv','ck','cv','tron','tvn','tvng'];
+/* sửa trước khi ghi: chỉ đổi bảng đếm. P = [{ a: trước khi sửa (null nếu thêm), b: sau khi sửa, i: vị trí trong danh sách, o: thứ tự trong nhóm bệnh cũ }] */
+function editDraft(P){
+  const E = edOf(SD, recs()); E.u = true;
+  P.forEach(({ a, b }) => {
+    if(!a){ E.add.push({ id:'them' + Date.now() + E.add.length + '@' + SD, name:b.name, age:b.age, dx:b.dx, v:b.v }); return; }
+    if(a.s === 'c'){ S.ans[aKey('old', a.id)] = b.v; return; }
+    const k = E.add.findIndex(z => z.id === a.id); if(k >= 0){ if(b.del) E.add.splice(k, 1); else Object.assign(E.add[k], { name:b.name, age:b.age, dx:b.dx, v:b.v }); return; }
+    E.p[a.id] = b.del ? { del:true } : { v:b.v, name:b.name, age:b.age, dx:b.dx }; });
+  rerender(); toast('Đã cập nhật bảng đếm, chưa ghi vào số liệu'); return true; }
+/* sửa sau khi ghi: đổi danh sách đã lưu, kết quả bệnh cũ, các danh sách tên và (nếu đồng ý) các ô số. raw = bản đang mở, để biết có ai vừa sửa không */
+async function editSaved(K, P, raw){
+  const moved = () => { if(String(sec(K, 'cc').loc || '') === raw) return false; toast('Có người vừa sửa danh sách này. Đóng rồi mở lại để xem bản mới'); return true; };
+  if(moved()) return false;
+  P = P.map(x => x.b.name ? Object.assign({}, x, { b:Object.assign({}, x.b, { name:upperName(x.b.name) }) }) : x);
+  const D = { moi:0 }; NK.forEach(k => D[k] = 0);
+  P.forEach(({ a, b }) => { const va = a ? a.v : null, vb = b.del ? null : b.v; if(!a) D.moi++; else if(b.del) D.moi--; if(NK.includes(va)) D[va]--; if(NK.includes(vb)) D[vb]++; });
+  const cv = k => ni(sec(K, 'cc')[k]), ch = FLD.filter(([k]) => D[k]), c0 = conOf(K, 'cc'), c1 = c0 + D.moi - NK.reduce((s, k) => s + D[k], 0), nx = addDays(K, 1);
+  const msg = `Lưu ${P.length} thay đổi vào kíp ${fmtDM(K)}?${ch.length ? '\n' + ch.map(([k, l]) => `${l}: ${cv(k)} → ${Math.max(0, cv(k) + D[k])}`).join('\n') : '\nCác ô số không đổi.'}${c1 !== c0 ? `\nHiện còn: ${c0} → ${c1}${DB.daily[nx] ? `. Bệnh cũ của kíp ${fmtDM(nx)} đổi theo.` : ''}` : ''}`;
+  const op = ch.length ? ['Lưu và đổi số', 'Chỉ sửa danh sách, giữ số', 'Quay lại'] : ['Lưu', 'Quay lại'], z = await choose(msg, op); if(z < 0 || z === op.length - 1 || moved()) return false;
+  const O = oldRows([], () => ''), had = !!DB.daily[K], r = recOf(K, true), before = JSON.stringify(r.cc), c = r.cc;
+  if(ch.length && z === 0) ch.forEach(([k]) => { c[k] = String(Math.max(0, cv(k) + D[k])); });
+  /* danh sách tên */
+  const find = (lk, x) => { const M = (c[lk] || []).filter(q => nod(q.name) === nod(x.name)); return M.find(q => String(q.age || '').trim() === String(x.age || '').trim()) || M[0]; }, kind = v => ({ kind:v === 'tvn' ? 'n' : 'ng' });
+  P.forEach(({ a, b }) => { const la = a && LMAP[a.v], lb = !b.del && LMAP[b.v], h = la && a.name && find(la, a);
+    if(h && la === lb){ Object.assign(h, { name:b.name, age:b.age }, la === 'tvl' ? kind(b.v) : b.dx !== a.dx ? { dx:b.dx } : {}); return; }
+    if(h) c[la] = c[la].filter(q => q !== h);
+    if(lb && b.name && !find(lb, b)) c[lb] = (c[lb] || []).filter(rowFilled).concat(Object.assign({ name:b.name, age:b.age }, lb === 'tvl' ? kind(b.v) : { dx:b.dx }, lb === 'cvl' ? { dest:'', why:'' } : lb === 'tronl' ? { why:'' } : {})); });
+  /* kết quả bệnh cũ */
+  const old = P.filter(({ a }) => a && a.s === 'c');
+  if(old.length){ const M = new Map(O.filter(x => x.v).map(x => [x.id, x.v])); old.forEach(({ b, o }) => { const x = O[o]; if(x){ M.set(x.id, b.v); delete S.ans[aKey('old', x.id)]; } }); c.cuKq = [...M].map(([k, v]) => ({ k, v })); }
+  /* danh sách đã lọc */
+  const sv = locSaved(K);
+  if(sv){ const L = sv.L.slice(), X = sv.X.slice(), C = sv.L.filter(x => x.s === 'c');
+    P.forEach(({ a, b, i, o }) => { if(!a){ L.push({ s:'m', v:b.v, name:b.name, age:b.age, dx:b.dx, tin:0, tout:0, f:'a' }); return; }
+      const q = a.s === 'c' ? L.indexOf(C[o]) : i, w = L[q]; if(!w) return;
+      if(b.del){ L[q] = null; if(w.f !== 'a') X.push(Object.assign({}, w, { s:'x', v:'', dx:'', f:'e' })); return; }
+      L[q] = Object.assign({}, w, { v:b.v, name:b.name, age:b.age, dx:b.dx, f:w.s === 'c' ? '' : w.f === 'a' ? 'a' : 'e' }); });
+    c.loc = [sv.at, sv.by, sv.f, Date.now(), cl(ME.name || ME.email)].join('\t') + '\n' + locRows(L.filter(Boolean).concat(X)); }
+  delete S.ed[K]; r.updated = Date.now(); S.undo = { d:K, before, after:JSON.stringify(r.cc), had }; save(); rerender(); toast('Đã lưu thay đổi kíp ' + fmtDM(K)); return true;
+}
+function savedCard(){
+  const s = locSaved(SD), un = !S.open && S.undo && S.undo.d === SD ? '<button type="button" class="btn" data-rp="undo">↩ Hoàn tác</button>' : ''; if(!s) return un ? `<section class="card locc"><div><b>Vừa sửa số liệu kíp ${fmtDM(SD)}</b></div>${un}</section>` : '';
+  const n = k => locPick(s.L, k).length;
+  return `<section class="card locc"><div><b>Danh sách đã lọc từ file báo cáo</b><p>${n('m')} bệnh mới, ${n('c')} bệnh cũ. Ghi lúc ${fTS(s.at)}${s.by ? ', ' + esc(s.by) : ''}${s.eat ? `. Sửa lúc ${fTS(s.eat)}${s.eby ? ', ' + esc(s.eby) : ''}` : ''}</p></div><button type="button" class="btn" data-act="loc">Xem và sửa</button>${un}</section>`; }
 /* danh sách bệnh cũ của kíp đang mở, không cần file; có file đúng kíp thì lấy cả lựa chọn đang làm dở */
 function olds(){ const sv = sec(SD, 'cc').cuKq || [], L = S.docs.length && !S.busy && covers(SD) ? calc().old : oldRows([], () => '');
-  return L.map(x => ({ name:x.name, age:x.age, dx:x.dx, v:x.v, l:(OUTS.find(o => o[0] === x.v) || ['', ''])[1], tmp:!!x.v && (sv.find(z => z.k === x.id) || {}).v !== x.v })); }
-return { html:() => html() + savedCard(), btn, calc, issues, drop, olds, locOf, locSaved, locPick, locChips, LOC_FROM, LK, S };
+  return L.map((x, o) => ({ o, s:'c', name:x.name, age:x.age, dx:x.dx, v:x.v, l:(OUTS.find(q => q[0] === x.v) || ['', ''])[1], tmp:!!x.v && (sv.find(z => z.k === x.id) || {}).v !== x.v })); }
+return { html:() => html() + savedCard(), btn, calc, issues, drop, olds, locOf, locSaved, locPick, locChips, editDraft, editSaved, LOC_FROM, LK, S };
 })();
 
 /* danh sách chỉ mở sẵn dòng trống khi cần ghi tên: bệnh còn cấp cứu luôn mở, các danh sách khác mở khi số lượt > 0 */
@@ -2358,38 +2428,64 @@ function statsHTML(){
     ${hsBox()}` });
 }
 
+const fDT = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`; };
+const noDau = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+/* cửa sổ danh sách, dùng cho cả bệnh cũ và danh sách đã lọc.
+   o = { title, sub, note, L, k, full (có nhóm, ô tìm, thêm và bỏ người), extra (nút phụ), save(P) → đúng thì đóng } */
+function openList(o){
+  const f = document.activeElement, w = document.createElement('div'); let k = o.k, ed = -1, busy = false; w.className = 'mod';
+  const R = o.L.map((a, i) => ({ a, i, b:Object.assign({}, a) })), C = R.filter(x => x.a.s === 'c'); C.forEach((x, n) => { x.o = n; });
+  const lab = v => (RP.LK.find(z => z[0] === v) || ['', ''])[1], chg = x => !x.a || x.b.del || ['v','name','age','dx'].some(q => String(x.a[q] || '') !== String(x.b[q] || '')), P = () => R.filter(chg);
+  const live = () => R.filter(x => !x.b.del).map(x => x.b);
+  w.innerHTML = `<div class="box oldb${o.full ? ' locb' : ''}" role="dialog" aria-modal="true" aria-labelledby="lsT"><div class="oldh"><div><b id="lsT">${o.title}</b><p>${o.sub || ''}</p></div><button type="button" class="rb-x" data-x aria-label="Đóng">✕</button></div>
+    ${o.note ? `<p class="oldn">${o.note}</p>` : ''}${o.full ? '<div class="lcs"></div><div class="locs"><input type="search" class="locq" placeholder="Tìm tên hoặc chẩn đoán" aria-label="Tìm trong danh sách"><button type="button" class="btn" data-add>+ Thêm người</button></div>' : ''}<div class="oldl"></div><div class="row lsf"></div></div>`;
+  const form = (x, n) => { const old = x.a && x.a.s === 'c'; return `<div class="old1 led" data-n="${n}"><label><span>Kết quả</span><select data-e="v">${x.b.v ? '' : '<option value="">Chọn kết quả</option>'}${RP.LK.filter(z => z[0] && z[0] !== 'm' && z[0] !== 'c').map(z => `<option value="${z[0]}"${z[0] === x.b.v ? ' selected' : ''}>${z[1]}</option>`).join('')}</select></label>
+    ${old ? `<p class="hint">${x.b.name ? `<b>${esc(x.b.name)}</b>${x.b.age ? ', ' + esc(x.b.age) + ' tuổi' : ''}. ` : ''}Tên, tuổi, chẩn đoán của bệnh cũ sửa ở kíp trước.</p>` : `<label class="lnm"><span>Họ tên</span><input data-e="name" value="${esc(x.b.name)}" autocomplete="off"></label><label class="lag"><span>Tuổi</span><input data-e="age" value="${esc(x.b.age)}" inputmode="numeric" autocomplete="off"></label><label class="ldx"><span>Chẩn đoán</span><textarea data-e="dx" rows="2">${esc(x.b.dx)}</textarea></label>`}
+    <div class="row">${old ? '' : '<button type="button" class="btn del" data-del>Bỏ người này</button>'}<button type="button" class="btn" data-rev>Hoàn lại</button><button type="button" class="btn pri" data-ok>Xong</button></div></div>`; };
+  const row = (x, n) => { const z = x.b, c = chg(x); return `<div class="old1${c ? ' chg' : ''}${z.del ? ' gone' : ''}"><i>${n}</i><div><b>${z.name ? esc(upperName(z.name)) : o.noName || 'Chưa ghi tên'}</b>${z.age ? `<span>${esc(z.age)} tuổi</span>` : ''}${z.dx ? `<p>${esc(String(z.dx).trim())}</p>` : ''}${o.full ? `<small>${[z.s === 'c' ? 'Bệnh cũ' : z.tin ? 'Vào ' + fDT(z.tin) : 'Thêm tay', z.tout ? 'ra ' + fDT(z.tout) : ''].filter(Boolean).join(', ')}${z.f === 'e' ? ', đã sửa tay' : ''}</small>` : ''}${c ? `<small class="cg">${!x.a ? 'Mới thêm, chưa lưu' : z.del ? 'Bỏ khỏi danh sách, chưa lưu' : x.a.v !== z.v ? `${lab(x.a.v)} → ${lab(z.v)}, chưa lưu` : 'Đã sửa, chưa lưu'}</small>` : ''}</div>
+    <div class="lrt"><em class="k-${z.del ? '0' : z.v || '0'}">${z.del ? 'Đã bỏ' : lab(z.v)}${z.tmp && !c ? '<small>chưa ghi</small>' : ''}</em>${o.save ? `<button type="button" class="btn sm" data-ed="${R.indexOf(x)}" aria-label="Sửa ${esc(z.name || 'người này')}">${z.del ? 'Lấy lại' : 'Sửa'}</button>` : ''}</div></div>`; };
+  const draw = keep => { const l = w.querySelector('.oldl'), top = l.scrollTop, q = o.full ? noDau(w.querySelector('.locq').value.trim()) : '';
+    if(o.full){ w.querySelector('.lcs').innerHTML = RP.locChips(live(), 'data-lk'); w.querySelectorAll('[data-lk]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.lk === '0' ? '' : b.dataset.lk) === k)); }
+    const V = !o.full ? R : R.filter((x, n) => n === ed || (RP.locPick([x.b], k).length || (chg(x) && x.a && RP.locPick([x.a], k).length)) && (!q || noDau(x.b.name + ' ' + x.b.dx).includes(q)));
+    l.innerHTML = V.length ? V.map((x, n) => R.indexOf(x) === ed ? form(x, ed) : row(x, n + 1)).join('') : '<p class="hint">Không có ai khớp.</p>'; l.scrollTop = keep ? top : 0;
+    const n = P().length; w.querySelector('.lsf').innerHTML = n ? `<span class="lsn">Đã sửa ${n} người, chưa lưu</span><button type="button" class="btn" data-x>Đóng</button><button type="button" class="btn pri" data-save>${o.saveL || 'Lưu thay đổi'}</button>` : `${o.extra || ''}<button type="button" class="btn pri" data-x>Đóng</button>`; };
+  const take = () => { if(ed < 0) return true; const x = R[ed], g = w.querySelector('.led'); if(!g) return true;
+    g.querySelectorAll('[data-e]').forEach(e => { x.b[e.dataset.e] = e.value.replace(/[\t\r]+/g, ' ').trim(); });
+    if(!x.a || x.a.s !== 'c'){ x.b.name = upperName(x.b.name); if(!x.b.name || !x.b.v){ toast(!x.b.name ? 'Ghi họ tên trước' : 'Chọn kết quả trước'); return false; } } else if(!x.b.v && x.a.v){ toast('Chọn kết quả trước'); return false; }
+    ed = -1; return true; };
+  const shut = () => { w.remove(); document.removeEventListener('keydown', esck, true); if(f && f.isConnected) f.focus(); };
+  const end = async () => { if(busy) return; const typing = ed >= 0 && [...w.querySelectorAll('.led [data-e]')].some(e => e.value.trim() !== String(R[ed].b[e.dataset.e] || '').trim());
+    if(P().filter(x => x.a || x.b.name).length || typing){ busy = true; const z = await choose('Có thay đổi chưa lưu. Đóng mà không lưu?', ['Quay lại sửa', 'Đóng, bỏ thay đổi']); busy = false; if(z !== 1) return; } shut(); };
+  const esck = e => { if(e.key === 'Escape' && !busy && document.querySelectorAll('.mod').length === 1){ e.stopPropagation(); end(); } };
+  w.addEventListener('click', async e => { const t = e.target, h = s => t.closest(s); let b;
+    if(t === w || h('[data-x]')) return end();
+    if(b = h('[data-lk]')){ if(!take()) return; k = b.dataset.lk === '0' ? '' : b.dataset.lk; draw(); return; }
+    if(b = h('[data-ed]')){ if(!take()) return; const x = R[+b.dataset.ed]; if(x.b.del){ delete x.b.del; draw(true); return; } ed = +b.dataset.ed; draw(true); const s = w.querySelector('.led'); s.scrollIntoView({ block:'nearest' }); s.querySelector('select').focus(); return; }
+    if(h('[data-add]')){ if(!take()) return; R.push({ a:null, i:-1, b:{ s:'m', v:'', name:'', age:'', dx:'', tin:0, tout:0, f:'a' } }); ed = R.length - 1; w.querySelector('.locq').value = ''; k = 'm'; draw(); const s = w.querySelector('.led'); s.scrollIntoView({ block:'nearest' }); s.querySelector('[data-e=name]').focus(); return; }
+    if(h('[data-ok]')){ if(take()) draw(true); return; }
+    if(h('[data-rev]')){ const x = R[ed]; if(!x.a) R.splice(ed, 1); else x.b = Object.assign({}, x.a); ed = -1; draw(true); return; }
+    if(h('[data-del]')){ const x = R[ed]; if(!x.a) R.splice(ed, 1); else x.b = Object.assign({}, x.a, { del:true }); ed = -1; draw(true); return; }
+    if(h('[data-pd]')){ if(P().length) return end(); shut(); setSD(addDays(SD, -1)); return; }
+    if(h('[data-save]')){ if(busy || !take()) return; draw(true); busy = true; let ok = false; try { ok = await o.save(P()); } finally { busy = false; } if(ok) shut(); } });
+  w.addEventListener('input', e => { if(e.target.matches('.locq')){ if(ed >= 0 && !take()) return; draw(); } });
+  document.addEventListener('keydown', esck, true); document.body.appendChild(w); draw(); w.querySelector('.lsf .pri').focus();
+}
 /* bấm ô Bệnh cũ của Cấp cứu: tên, tuổi, chẩn đoán lấy từ "Bệnh còn cấp cứu" của kíp trước, kết quả lấy từ lần chọn đã lưu của kíp này */
 function openOld(){
-  const L = RP.olds(), pd = addDays(SD, -1), n = cuOf(SD, 'cc').v, f = document.activeElement, w = document.createElement('div'), T = {}; w.className = 'mod';
-  L.forEach(x => { const k = x.l || 'Chưa có kết quả'; T[k] = (T[k] || 0) + 1; });
-  const named = L.filter(x => x.name).length, none = L.some(x => !x.v), tmp = L.some(x => x.tmp);
-  w.innerHTML = `<div class="box oldb" role="dialog" aria-modal="true" aria-labelledby="oldT"><div class="oldh"><div><b id="oldT">Bệnh cũ từ kíp ${fmtDM(pd)}: ${L.length} người</b><p>${Object.entries(T).map(([k, v]) => `${k}: ${v}`).join(', ')}</p></div><button type="button" class="rb-x" data-x aria-label="Đóng">✕</button></div>
-    <div class="oldl">${L.map((x, i) => `<div class="old1"><i>${i + 1}</i><div><b>${x.name ? esc(upperName(x.name)) : `Kíp ${fmtDM(pd)} chưa ghi tên`}</b>${x.age ? `<span>${esc(x.age)} tuổi</span>` : ''}${x.dx ? `<p>${esc(String(x.dx).trim())}</p>` : ''}</div><em class="k-${x.v || '0'}">${x.l || 'Chưa có kết quả'}${x.tmp ? '<small>chưa ghi</small>' : ''}</em></div>`).join('')}</div>
-    ${named > n ? `<p class="oldn">Kíp ${fmtDM(pd)} ghi ${named} tên nhưng số Bệnh cũ là ${n}. Kiểm tra lại kíp ${fmtDM(pd)}.</p>` : ''}${tmp ? '<p class="oldn">Mục “chưa ghi” là lựa chọn đang làm dở trong bộ đếm, bấm Ghi vào số liệu thì mới lưu.</p>' : none ? '<p class="oldn g">Kết quả được lưu khi chọn cho từng người trong bộ đếm rồi bấm Ghi vào số liệu.</p>' : ''}
-    <div class="row"><button type="button" class="btn" data-pd>Mở kíp ${fmtDM(pd)}</button><button type="button" class="btn pri" data-x>Đóng</button></div></div>`;
-  const end = () => { w.remove(); if(f && f.isConnected) f.focus(); };
-  w.addEventListener('click', e => { if(e.target.closest('[data-pd]')){ w.remove(); setSD(pd); return; } if(e.target === w || e.target.closest('[data-x]')) end(); }); w.addEventListener('keydown', e => { if(e.key === 'Escape') end(); });
-  document.body.appendChild(w); w.querySelector('.btn.pri').focus();
+  const L = RP.olds(), K = SD, pd = fmtDM(addDays(K, -1)), n = cuOf(K, 'cc').v, T = {}, raw = String(sec(K, 'cc').loc || ''), tmp = L.some(x => x.tmp), named = L.filter(x => x.name).length;
+  L.forEach(x => { const q = x.l || 'Chưa có kết quả'; T[q] = (T[q] || 0) + 1; });
+  openList({ noName:`Kíp ${pd} chưa ghi tên`, title:`Bệnh cũ từ kíp ${pd}: ${L.length} người`, sub:Object.entries(T).map(([q, v]) => `${q}: ${v}`).join(', '), L,
+    note:named > n ? `Kíp ${pd} ghi ${named} tên nhưng số Bệnh cũ là ${n}. Kiểm tra lại kíp ${pd}.` : tmp ? 'Mục “chưa ghi” là lựa chọn đang làm dở trong bộ đếm. Sửa ở bộ đếm rồi bấm Ghi vào số liệu.' : '',
+    extra:`<button type="button" class="btn" data-pd>Mở kíp ${pd}</button>`, save:tmp ? null : P => RP.editSaved(K, P, raw) });
 }
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.cuT'); if(t && !e.target.closest('input,button') && $('#cuL') && !$('#cuL').hidden){ e.preventDefault(); openOld(); } });
-/* danh sách đã lọc từ file báo cáo: S = { d, at, by, f, L }, k = ô đang chọn, saved = bản đã lưu */
+/* danh sách đã lọc từ file báo cáo: S = { d, at, by, L, raw }, k = nhóm đang chọn, saved = bản đã lưu */
 function openLoc(S, k, saved){
-  if(!S) return; const L = S.L, f = document.activeElement, w = document.createElement('div'); w.className = 'mod'; k = k === '0' ? '' : k || 'm'; if(!RP.locPick(L, k).length) k = 'm';
+  if(!S) return; const L = S.L; k = k === '0' ? '' : k || 'm'; if(!RP.locPick(L, k).length) k = 'm';
   const x = sec(S.d, 'cc'), df = saved ? [['m','moi'],['rv','rv'],['ck','ck'],['cv','cv'],['tron','tron'],['tvn','tvn'],['tvng','tvng']].filter(([a, b]) => RP.locPick(L, a).length !== ni(x[b])).map(([a, b]) => `${RP.LK.find(z => z[0] === a)[1]}: danh sách ${RP.locPick(L, a).length}, đang ghi ${ni(x[b])}`) : [];
-  w.innerHTML = `<div class="box oldb locb" role="dialog" aria-modal="true" aria-labelledby="locT"><div class="oldh"><div><b id="locT">Danh sách đã lọc, kíp ${fmtDM(S.d)}</b><p>${saved ? `Từ file báo cáo, ghi lúc ${fDT(S.at)}${S.by ? ', ' + esc(S.by) : ''}` : 'Xem trước, chưa ghi vào số liệu'}</p></div><button type="button" class="rb-x" data-x aria-label="Đóng">✕</button></div>
-    ${df.length ? `<p class="oldn">Số trên trang đã đổi so với danh sách này. ${df.join('; ')}.</p>` : ''}
-    <div class="lcs">${RP.locChips(L, 'data-lk')}</div><input type="search" class="locq" placeholder="Tìm tên hoặc chẩn đoán" aria-label="Tìm trong danh sách"><div class="oldl"></div>
-    <div class="row"><button type="button" class="btn pri" data-x>Đóng</button></div></div>`;
-  const no = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase(), lab = v => RP.LK.find(z => z[0] === v)[1];
-  const draw = () => { const q = no(w.querySelector('.locq').value.trim()), P = RP.locPick(L, k).filter(z => !q || no(z.name + ' ' + z.dx).includes(q));
-    w.querySelectorAll('[data-lk]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.lk === '0' ? '' : b.dataset.lk) === k));
-    w.querySelector('.oldl').innerHTML = P.length ? P.map((z, i) => `<div class="old1"><i>${i + 1}</i><div><b>${z.name ? esc(z.name) : 'Chưa ghi tên'}</b>${z.age ? `<span>${esc(z.age)} tuổi</span>` : ''}${z.dx ? `<p>${esc(z.dx)}</p>` : ''}<small>${[z.s === 'c' ? 'Bệnh cũ' : z.tin ? 'Vào ' + fDT(z.tin) : '', z.tout ? 'ra ' + fDT(z.tout) : ''].filter(Boolean).join(', ')}</small></div><em class="k-${z.v || '0'}">${lab(z.v)}</em></div>`).join('') : '<p class="hint">Không có ai khớp.</p>'; w.querySelector('.oldl').scrollTop = 0; };
-  const end = () => { w.remove(); if(f && f.isConnected) f.focus(); };
-  w.addEventListener('click', e => { const b = e.target.closest('[data-lk]'); if(b){ k = b.dataset.lk === '0' ? '' : b.dataset.lk; draw(); return; } if(e.target === w || e.target.closest('[data-x]')) end(); });
-  w.addEventListener('input', draw); w.addEventListener('keydown', e => { if(e.key === 'Escape') end(); });
-  document.body.appendChild(w); draw(); w.querySelector('.btn.pri').focus();
+  openList({ full:true, L, k, title:`Danh sách đã lọc, kíp ${fmtDM(S.d)}`, sub:saved ? `Từ file báo cáo, ghi lúc ${fDT(S.at)}${S.by ? ', ' + esc(S.by) : ''}${S.eat ? `. Sửa lúc ${fDT(S.eat)}${S.eby ? ', ' + esc(S.eby) : ''}` : ''}` : 'Xem và sửa trước khi ghi, chưa lưu vào số liệu',
+    note:df.length ? `Số trên trang khác với danh sách này. ${df.join('; ')}.` : '', saveL:saved ? 'Lưu thay đổi' : 'Dùng kết quả này', save:P => saved ? RP.editSaved(S.d, P, S.raw) : RP.editDraft(P) });
 }
-const fDT = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`; };
 
 /* các dòng của bảng: ngày đang xem, tổng kết 2 ngày, tổng kết tuần */
 function statRows(){
