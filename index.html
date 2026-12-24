@@ -757,6 +757,7 @@ body.au-dock main{margin-left:auto}
 .led{grid-template-columns:minmax(0,1fr) 96px;background:var(--card2);border-radius:14px;padding:14px;margin:8px 0;border:2px solid var(--pri2);gap:11px}.led label{display:block;grid-column:1/-1}.led .lnm{grid-column:1}.led .lag{grid-column:2}.led label span{display:block;font-size:14px;color:var(--muted);margin:0 0 4px}.led input,.led select,.led textarea{width:100%;font:500 16px/1.4 'Be Vietnam Pro',sans-serif;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}.led .hint,.led .row{grid-column:1/-1;margin:0}.led .row{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}.led .del{color:var(--red);margin-right:auto}
 .rp-q small{color:var(--muted)}
 @media (max-width:560px){.locb .lcs{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px 4px}.locb .lc{flex:none}.old1:not(.led) .lrt{grid-column:2;flex-direction:row;justify-content:space-between;width:100%;align-items:center}.old1.led{grid-template-columns:minmax(0,1fr) 84px}.locs{flex-wrap:nowrap}.locs .btn{padding-left:12px;padding-right:12px}}
+.rdt{display:flex;align-items:center;gap:14px;margin-top:14px;padding:13px 16px;border-radius:14px;background:var(--pri-soft)}.rdt>div{flex:1}.rdt b{font-size:17px}.rdt small{display:block;margin-top:2px;font-size:14px;color:var(--muted)}.rdt strong{font-size:26px;color:var(--pri)}
 /* ---- robot soát lỗi ---- */
 .rb{position:fixed;left:0;bottom:106px;width:262px;z-index:34;pointer-events:none}.rb>*{pointer-events:auto}
 .v-home .sb nav,.v-stats .sb nav{padding-bottom:152px;flex:1 0 auto}
@@ -2900,8 +2901,12 @@ function period(m, d){
 const daysOf = (a, b) => { const L = []; for(let d = a; d <= b && L.length < 400; d = addDays(d, 1)) L.push(d); return L; };
 function openReport(){ if(!RPT.d) RPT.d = addDays(mondayOf(reportDay()), -1); go('report'); rpLoad(); }
 function rpLoad(){ const P = period(RPT.m, RPT.d); loadBoth(addDays(P.a, -14)).then(ch => { if(ch && view === 'report') rerender(); }); }
+/* bệnh mới của Điều trị trong ngày; kíp chưa ghi ô này thì là chưa có số, không tính là 0 */
+const dtOf = d => DB.daily[d] && filled(sec(d, 'dt').moi) ? V(d, 'dt', 'moi') : null;
+const rpNew = d => RPT.dept === 'dt' ? dtOf(d) : newOf(d, RPT.dept);
+const RPD = [['cc','Cấp cứu','vào Cấp cứu'],['hs','Hồi sức','vào Hồi sức'],['dt','Trong ngày','Điều trị trong ngày']];
 function rpBars(P){
-  const f = d => newOf(d, RPT.dept);
+  const f = rpNew;
   if(RPT.m === 'day') return [6,5,4,3,2,1,0].map(n => addDays(P.a, -n)).map(d => ({ l:fmtDM(d), t:dowName(d) + ' ' + fmtDM(d), v:f(d) }));
   if(RPT.m === 'week') return daysOf(P.a, P.b).map(d => ({ l:dowName(d).replace('Thứ ', 'T. ').replace('Chủ nhật', 'CN'), t:dowName(d) + ' ' + fmtDM(d), v:f(d) }));
   if(RPT.m === 'month') return daysOf(P.a, P.b).map(d => ({ l:String(+d.slice(8)), t:dowName(d) + ' ' + fmtDM(d), v:f(d) }));
@@ -2912,14 +2917,18 @@ function rpBars(P){
 function rpTable(P){
   const D = daysOf(P.a, P.b), c = agg('cc', D), h = agg('hs', D), n = (o, k) => o ? o[k] : '–', L = P.lab;
   const rows = [[`Bệnh cũ đầu ${L}`, n(c,'cu'), n(h,'cu')], ['Bệnh mới', n(c,'moi'), h ? h.mcc + h.mkd : '–'], ['Ra viện', n(c,'rv'), n(h,'rv')], ['Chuyển khoa', n(c,'ck'), n(h,'ck')], ['Chuyển viện', n(c,'cv'), n(h,'cv')], ['Trốn viện', n(c,'tron'), ''], ['Tử vong', c ? c.tvn + c.tvng : '–', n(h,'tv')]];
-  return `<table class="rt"><thead><tr><th scope="col">Lượt bệnh</th><th scope="col">Cấp cứu</th><th scope="col">Hồi sức</th></tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Cuối ${L} còn</th><td>${c ? c.con : '–'}</td><td>${h ? h.con : '–'}</td></tr></tfoot></table>`;
+  return `<table class="rt"><thead><tr><th scope="col">Lượt bệnh</th><th scope="col">Cấp cứu</th><th scope="col">Hồi sức</th></tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Cuối ${L} còn</th><td>${c ? c.con : '–'}</td><td>${h ? h.con : '–'}</td></tr></tfoot></table>${rpDT(D, L)}`;
+}
+function rpDT(D, L){
+  const H = D.map(dtOf).filter(v => v != null), n = D.filter(d => DB.daily[d]).length;
+  return `<div class="rdt"><div><b>Điều trị trong ngày</b><small>Bệnh mới trong ${L}, tính riêng, không cộng vào số còn lại${H.length && H.length < n ? `. Có ${H.length}/${n} ngày đã ghi` : ''}</small></div><strong>${H.length ? H.reduce((a, b) => a + b, 0) : '–'}</strong></div>`;
 }
 function reportHTML(){
   if(!RPT.d) RPT.d = addDays(mondayOf(reportDay()), -1);
-  const P = period(RPT.m, RPT.d), rd = reportDay(), D = daysOf(P.a, P.b), miss = D.filter(d => !DB.daily[d] && d < rd), fut = D.filter(d => d >= rd && !DB.daily[d]).length, L = rpBars(P), H = D.map(d => newOf(d, RPT.dept)).filter(v => v != null), t = H.reduce((a, b) => a + b, 0);
+  const P = period(RPT.m, RPT.d), rd = reportDay(), D = daysOf(P.a, P.b), miss = D.filter(d => !DB.daily[d] && d < rd), fut = D.filter(d => d >= rd && !DB.daily[d]).length, L = rpBars(P), H = D.map(rpNew).filter(v => v != null), t = H.reduce((a, b) => a + b, 0);
   return shell({ title:'Báo cáo', sub:P.name, back:'goMain', right:`<div class="sw" role="group" aria-label="Kỳ báo cáo">${RPM.map(([k, l]) => `<button type="button" data-act="rpM" data-v="${k}" aria-pressed="${RPT.m === k}">${l}</button>`).join('')}</div>
     <div class="dnav"><button type="button" data-act="rpGo" data-v="-1" aria-label="Kỳ trước">${li('left', 20, 2.4)}</button><b>${P.short}</b><button type="button" data-act="rpGo" data-v="1" aria-label="Kỳ sau"${P.b >= rd ? ' disabled' : ''}>${li('right', 20, 2.4)}</button></div><button type="button" class="b1" data-act="rpPrint">Xem và in</button>`, body:`
-    <div class="two-c rp2"><section class="card"><div class="ch"><div class="sum7">${pic('new', 52)}<div><strong>${H.length ? t : '–'}</strong><p>bệnh mới vào ${RPT.dept === 'cc' ? 'Cấp cứu' : 'Hồi sức'} trong ${P.lab}${H.length > 1 ? `, trung bình ${dec1(t / H.length)} mỗi ngày` : ''}</p></div></div>${deptSw(RPT.dept, 'rpDept')}</div>${barsHTML(L, 'Bệnh mới')}${RPT.m === 'day' ? '<p class="hint">Biểu đồ là 7 ngày tính đến ngày đang xem.</p>' : RPT.m === 'quarter' ? '<p class="hint">Mỗi cột là một tuần, ghi ngày thứ hai đầu tuần.</p>' : ''}</section>
+    <div class="two-c rp2"><section class="card"><div class="ch"><div class="sum7">${pic('new', 52)}<div><strong>${H.length ? t : '–'}</strong><p>bệnh mới ${RPT.dept === 'dt' ? 'Điều trị trong ngày' + (RPT.m === 'day' ? '' : ' cả ' + P.lab) : RPD.find(x => x[0] === RPT.dept)[2] + ' trong ' + P.lab}${H.length > 1 ? `, trung bình ${dec1(t / H.length)} mỗi ngày` : ''}</p></div></div><div class="sw" role="group" aria-label="Chọn khu">${RPD.map(([k, l]) => `<button type="button" data-act="rpDept" data-v="${k}" aria-pressed="${RPT.dept === k}"${k === 'dt' ? ' aria-label="Điều trị trong ngày"' : ''}>${l}</button>`).join('')}</div></div>${barsHTML(L, 'Bệnh mới')}${RPT.m === 'day' ? '<p class="hint">Biểu đồ là 7 ngày tính đến ngày đang xem.</p>' : RPT.m === 'quarter' ? '<p class="hint">Mỗi cột là một tuần, ghi ngày thứ hai đầu tuần.</p>' : ''}</section>
       <section class="card">${rpTable(P)}</section></div>
     ${miss.length ? `<p class="snote warn">Chưa có số liệu ${miss.length} ngày: ${miss.slice(0, 10).map(fmtDM).join(', ')}${miss.length > 10 ? '…' : ''}. Tổng chỉ tính trên các ngày đã có.</p>` : ''}${fut && RPT.m !== 'day' ? `<p class="snote">${P.lab[0].toUpperCase() + P.lab.slice(1)} chưa kết thúc, đang tính trên các ngày đã có.</p>` : ''}
     ${ME.admin ? xlHTML() : ''}` });
@@ -2956,9 +2965,9 @@ function xlSheets(P){
   const D = daysOf(P.a, P.b), have = D.filter(d => DB.daily[d]), months = [...new Set(D.map(d => d.slice(0, 7)))];
   const line = (dept, ds) => { const o = agg(dept, ds); if(!o) return null; return dept === 'cc' ? [o.cu, o.moi, o.rv, o.ck, o.cv, o.tron, o.tvn, o.tvng, o.con] : [o.cu, o.mcc, o.mkd, o.rv, o.ck, o.cv, o.tv, o.con]; };
   const hc = ['Bệnh cũ','Bệnh mới','Ra viện','Chuyển khoa','Chuyển viện','Trốn viện','Tử vong nội viện','Tử vong ngoại viện','Hiện còn'], hh = ['Bệnh cũ','Mới từ Cấp cứu','Mới từ khoa khác','Ra viện','Chuyển khoa','Chuyển viện','Tử vong','Hiện còn'];
-  const tot = [];
+  const tot = [], dtSum = ds => { const H = ds.map(dtOf).filter(v => v != null); return H.length ? H.reduce((a, b) => a + b, 0) : ''; };
   [...months.map(m => ['Tháng ' + (+m.slice(5)) + '/' + m.slice(0, 4), D.filter(d => d.startsWith(m))]), ...(months.length > 1 ? [[P.name, D]] : [])].forEach(([l, ds]) => { const c = agg('cc', ds), h = agg('hs', ds), n = (o, k) => o ? o[k] : '';
-    tot.push([l, 'Cấp cứu', n(c,'cu'), n(c,'moi'), n(c,'rv'), n(c,'ck'), n(c,'cv'), n(c,'tron'), c ? c.tvn + c.tvng : '', n(c,'con')], [l, 'Hồi sức', n(h,'cu'), h ? h.mcc + h.mkd : '', n(h,'rv'), n(h,'ck'), n(h,'cv'), '', n(h,'tv'), n(h,'con')]); });
+    tot.push([l, 'Cấp cứu', n(c,'cu'), n(c,'moi'), n(c,'rv'), n(c,'ck'), n(c,'cv'), n(c,'tron'), c ? c.tvn + c.tvng : '', n(c,'con')], [l, 'Hồi sức', n(h,'cu'), h ? h.mcc + h.mkd : '', n(h,'rv'), n(h,'ck'), n(h,'cv'), '', n(h,'tv'), n(h,'con')], [l, 'Điều trị trong ngày', '', dtSum(ds), '', '', '', '', '', '']); });
   const ppl = [], add = (d, o, g, k) => { if(filled(o.name)) ppl.push([fmtD(d), String(o.name).trim().toLocaleUpperCase('vi'), filled(o.age) && isFinite(+o.age) ? +o.age : o.age || '', k, g]); };
   have.forEach(d => { const c = sec(d, 'cc');
     [['er','Còn cấp cứu'],['cvl','Chuyển viện'],['tronl','Trốn viện'],['tvl','Tử vong']].forEach(([lk, g]) => (c[lk] || []).filter(rowFilled).forEach(o => add(d, o, g, 'Cấp cứu')));
@@ -2966,9 +2975,10 @@ function xlSheets(P){
     outsOfKip(d).forEach(x => add(d, x.o.p, outName(x.o.reason), 'Hồi sức'));
     (sec(d, 'hs').cvl || []).filter(rowFilled).forEach(o => add(d, o, 'Chuyển viện', 'Hồi sức')); });
   return [
-    { name:'Tổng hợp', head:['Kỳ','Khu','Bệnh cũ đầu kỳ','Bệnh mới','Ra viện','Chuyển khoa','Chuyển viện','Trốn viện','Tử vong','Cuối kỳ còn'], w:[16,11,15,11,11,13,13,11,11,13], rows:tot },
+    { name:'Tổng hợp', head:['Kỳ','Khu','Bệnh cũ đầu kỳ','Bệnh mới','Ra viện','Chuyển khoa','Chuyển viện','Trốn viện','Tử vong','Cuối kỳ còn'], w:[16,20,15,11,11,13,13,11,11,13], rows:tot },
     { name:'Cấp cứu theo ngày', head:['Ngày', ...hc], w:[13,10,10,10,13,13,11,17,19,10], rows:have.map(d => [fmtD(d), ...line('cc', [d])]) },
     { name:'Hồi sức theo ngày', head:['Ngày', ...hh], w:[13,10,16,17,10,13,13,10,10], rows:have.map(d => [fmtD(d), ...line('hs', [d])]) },
+    { name:'Điều trị trong ngày', head:['Ngày','Bệnh mới'], w:[13,12], rows:have.map(d => [fmtD(d), dtOf(d) ?? '']) },
     { name:'Người bệnh', head:['Ngày','Họ tên','Tuổi','Khu','Nhóm'], w:[13,30,8,12,18], rows:ppl } ];
 }
 /* ghi .xlsx tối giản: các phần XML đóng gói zip không nén */
